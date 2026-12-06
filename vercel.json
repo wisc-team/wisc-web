@@ -1,16 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "services": {
-    "website": {
-      "root": "web",
-      "buildCommand": "npm run build",
-      "outputDirectory": "dist",
-      "functions": {
-        "api/release.mjs": {
-          "maxDuration": 15
-        }
-      },
-      "routes": [
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist/web",
+  "functions": {
+    "api/release.mjs": {
+      "maxDuration": 15
+    }
+  },
+  "routes": [
         {
           "src": "^/.*$",
           "headers": {
@@ -122,22 +120,12 @@
         {
           "handle": "filesystem"
         },
-        {
-          "src": "^/.*$",
-          "dest": "/404.html",
-          "status": 404,
-          "headers": {
-            "X-Robots-Tag": "noindex"
-          }
-        }
-      ]
-    }
-  },
-  "rewrites": [
     {
-      "source": "/(.*)",
-      "destination": {
-        "service": "website"
+      "src": "^/.*$",
+      "dest": "/404.html",
+      "status": 404,
+      "headers": {
+        "X-Robots-Tag": "noindex"
       }
     }
   ]

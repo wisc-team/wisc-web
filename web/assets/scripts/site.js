@@ -77,33 +77,3 @@ if (releaseStatus) {
                 })
         );
 }
-                if (size && Number.isFinite(asset.size)) {
-                    size.textContent = new Intl.NumberFormat(undefined, {
-                        style: 'unit', unit: 'megabyte', maximumFractionDigits: 1,
-                    }).format(asset.size / 1_000_000);
-                }
-                link.hidden = false;
-            }
-
-            for (const platform of document.querySelectorAll('[data-platform]')) {
-                const note = platform.querySelector('[data-download-note]');
-                note.hidden = Boolean(platform.querySelector('[data-download]:not([hidden])'));
-                if (!note.hidden) {
-                    note.textContent = 'This release has no packaged build for this platform. Check earlier releases or run Wisc from source.';
-                }
-            }
-
-            const portableNote = document.querySelector('[data-portable-note]');
-            portableNote.hidden = Boolean(release.assets.portable);
-            if (!portableNote.hidden) portableNote.textContent = 'This release has no portable Windows ZIP.';
-
-            const published = new Date(release.publishedAt || NaN);
-            const version = 'Latest release ' + release.tag;
-            releaseStatus.textContent = Number.isNaN(published.getTime())
-                ? version
-                : version + ' · ' + new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(published);
-        })
-        .catch(() => {
-            releaseStatus.textContent = 'Individual downloads are temporarily unavailable here. Use the GitHub release link above.';
-        });
-}
