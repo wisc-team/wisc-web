@@ -1,13 +1,13 @@
 # Wisc Launcher
 
-> Free, open-source Minecraft Java Edition launcher built with Python and Flet.
+> Free, open-source Minecraft Java Edition launcher built with Python and PyQt6.
 
 Source: https://github.com/wisc-launcher/wisc
 
 ## Website
 
 - [Wisc Launcher | Free Minecraft Java Edition Launcher](__SITE_URL__/): Wisc is a free, open-source Minecraft Java Edition launcher. Manage versions, profiles, mods and Ely.by skins. Download for Windows or run from source.
-- [About Wisc Launcher | Open-Source Minecraft Launcher](__SITE_URL__/about): Learn about Wisc Launcher, a free Minecraft Java Edition launcher built with Python and Flet, with public source code and releases on GitHub.
+- [About Wisc Launcher | Open-Source Minecraft Launcher](__SITE_URL__/about): Learn about Wisc Launcher, a free Minecraft Java Edition launcher built with Python and PyQt6, with public source code and releases on GitHub.
 - [Minecraft Performance Settings Guide | Wisc Launcher](__SITE_URL__/benchmarks): Tune Java and memory settings for your Wisc Launcher profiles, check mod compatibility, and measure Minecraft performance on your own setup.
 - [Cookies & Website Storage | Wisc Launcher](__SITE_URL__/cookies): Learn about the Wisc Launcher website’s cookies and storage. The site has no added analytics, advertising scripts or local-storage features.
 - [Minecraft Skins & Ely.by Setup | Wisc Launcher](__SITE_URL__/cosmetics): Sign in with Ely.by to customize skins in Wisc Launcher. Import skin PNG files, preview classic or slim models, and manage your Ely.by appearance.
@@ -29,9 +29,11 @@ Source: https://github.com/wisc-launcher/wisc
 
 ## Current project details
 
-- Current release packages are Windows x64; new packages use the Wisc name.
-- Source requires Python 3.10+ and game launch requires compatible Java.
-- Current account options are offline usernames and Ely.by.
-- Ely.by sign-in unlocks skin customization in the launcher.
+- Current release packages are Windows x64 (`Wisc-X.Y.Z-windows-x64-setup.exe` and portable `Wisc-X.Y.Z-windows-x64.zip`).
+- Source requires Python 3.10+ and PyQt6; Java runtimes are downloaded automatically for each launched Minecraft version.
+- Current account options are offline usernames and Ely.by (with 2FA support).
+- Ely.by accounts sync skins from Ely.by, and offline accounts can upload local custom PNG skins and capes; the 3D skin viewer uses hardware-accelerated OpenGL with software fallback.
+- Mods workspace supports Mods, Modpacks, Shaders, and Texture Packs from Modrinth and CurseForge, plus local JARs and `.mrpack`/CurseForge pack imports.
 - Modpack installations create separate instances and retain pack-managed version pins.
+- Includes pre-launch diagnostics, automatic crash classification, redacted diagnostic ZIP export, and optional Discord Rich Presence.
 - Wisc is independent of Mojang and Microsoft.

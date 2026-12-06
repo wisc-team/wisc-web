@@ -84,7 +84,7 @@ async function finish(directory) {
         if (entry.isDirectory()) await finish(file);
         else if (/\.(html|xml|txt)$/.test(entry.name)) {
             let content = (await readFile(file, 'utf8')).replaceAll('__SITE_URL__', origin);
-            if (entry.name.endsWith('.html')) {
+            if (entry.name.endsWith('.html') && !/^google[a-f0-9]+\.html$/i.test(entry.name)) {
                 pages++;
                 const headAdditions = [];
                 if (!content.includes('name="theme-color"')) headAdditions.push('<meta name="theme-color" content="#09090a"/>');
@@ -128,10 +128,10 @@ async function finish(directory) {
                                     featureList: [
                                         'Vanilla Minecraft releases and snapshots',
                                         'Fabric, Forge, NeoForge, and Quilt mod loaders',
-                                        'Modrinth and CurseForge mods and modpacks',
-                                        'Ely.by skin sync and 3D preview',
-                                        'Isolated game profiles and instances',
-                                        'Offline play and custom Java/RAM settings',
+                                        'Modrinth and CurseForge mods, modpacks, shaders, and texture packs',
+                                        'Ely.by and offline custom skins with OpenGL 3D preview',
+                                        'Isolated game profiles, pre-launch doctor, and crash triage',
+                                        'Automatic Java runtime downloads, FPS presets, and Discord Rich Presence',
                                     ],
                                     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
                                 },
@@ -160,7 +160,7 @@ async function finish(directory) {
                                             name: 'How do custom Minecraft skins work in Wisc Launcher?',
                                             acceptedAnswer: {
                                                 '@type': 'Answer',
-                                                text: 'Sign in with an Ely.by account to unlock skin customization, import PNG skins, preview Classic or Slim models in 3D, and sync your skin in-game.',
+                                                text: 'Sign in with Ely.by to sync your skin, or upload a local PNG skin and cape for offline accounts. Preview Classic or Slim models in the OpenGL 3D viewer and apply them in-game.',
                                             },
                                         },
                                         {
@@ -210,7 +210,7 @@ async function finish(directory) {
                                         { '@type': 'HowToStep', position: 1, name: 'Get the launcher', text: 'Download the Windows installer or portable ZIP, or run from Python 3.10+ source.' },
                                         { '@type': 'HowToStep', position: 2, name: 'Choose an account', text: 'Set an offline username or sign in with an Ely.by account.' },
                                         { '@type': 'HowToStep', position: 3, name: 'Create a profile', text: 'Use Latest Release or open Library to create a profile with Vanilla, Fabric, Forge, NeoForge, or Quilt.' },
-                                        { '@type': 'HowToStep', position: 4, name: 'Set Java and play', text: 'Select a compatible Java runtime and RAM allocation in Options > Java, then launch.' },
+                                        { '@type': 'HowToStep', position: 4, name: 'Set Java and play', text: 'Wisc downloads compatible Java automatically, or you can tune RAM and FPS presets in Settings > Java & Performance, then launch.' },
                                     ],
                                 });
                             }

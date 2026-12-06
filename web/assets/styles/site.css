@@ -215,3 +215,34 @@ code, pre code { font-family: var(--sans); font-size: 13px; line-height: 1.8; }
 .eyebrow, .feature-glyph, .step-number { font-family: var(--sans); font-weight: 500; }
 .eyebrow { font-size: 11px; letter-spacing: .1em; }
 footer h5 { font-family: var(--sans); font-size: 14px; font-weight: 600; line-height: 1.75; }
+
+/* Dedicated A-Z documentation layout & scrollspy */
+.docs-az-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 28px 0 36px; padding: 14px; background: var(--s1); border: 1px solid var(--line); border-radius: 10px; }
+.docs-az-bar a { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 600; color: var(--mu); background: var(--s2); border: 1px solid transparent; transition: color .15s, border-color .15s, background .15s; }
+.docs-az-bar a:hover { color: var(--tx); border-color: #414148; }
+.docs-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 44px; align-items: start; margin-top: 36px; }
+.docs-toc { position: sticky; top: 92px; max-height: calc(100vh - 116px); overflow-y: auto; padding: 16px; background: var(--s1); border: 1px solid var(--line); border-radius: 10px; scroll-target-group: auto; }
+.docs-toc-title { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--mu); margin-bottom: 10px; padding: 0 8px; }
+.docs-toc ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; }
+.docs-toc a { display: block; padding: 6px 8px; border-radius: 6px; border-left: 2px solid transparent; font-size: 13px; line-height: 1.45; color: var(--mu); transition: color .15s, background .15s, border-color .15s; }
+.docs-toc a:hover { color: var(--tx); background: var(--s2); }
+.docs-toc a:is(:target-current, .target-current) { color: var(--tx); background: var(--s2); border-left-color: var(--accent); font-weight: 600; }
+.docs-content { min-width: 0; }
+.docs-section { scroll-margin-top: 92px; padding-top: 36px; margin-top: 36px; border-top: 1px solid var(--line); }
+.docs-section:first-child { padding-top: 0; margin-top: 0; border-top: 0; }
+.docs-section:focus { outline: none; }
+.docs-letter { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-right: 10px; border-radius: 6px; background: var(--s2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--accent); vertical-align: middle; }
+.docs-section h2 { display: flex; align-items: center; font-size: 24px; line-height: 1.4; margin-bottom: 14px; }
+.docs-section h3 { font-size: 17px; font-weight: 600; color: var(--tx); margin: 22px 0 8px; }
+.docs-section p, .docs-section li { color: #a7a7af; margin: 10px 0; font-size: 15px; line-height: 1.8; }
+.docs-section strong { color: #e4e4e7; }
+.docs-section a { color: var(--tx); text-decoration: underline; text-underline-offset: 4px; }
+.docs-section ul, .docs-section ol { padding-left: 22px; }
+.docs-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.docs-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--s2); border: 1px solid var(--line); font-size: 12px; color: #c4c4cc; }
+.table-scroll { container-type: inline-size; }
+.table-scroll thead th { position: sticky; top: 0; z-index: 1; }
+@media (max-width: 920px) {
+    .docs-layout { grid-template-columns: 1fr; gap: 28px; }
+    .docs-toc { position: static; max-height: none; }
+}

@@ -16,7 +16,7 @@ const screens = ['/assets/images/home.png', '/assets/images/library.png', '/asse
 const captions = [
     ['Play from Home', 'Jump into your last profile, see your skin, and launch with one big button.'],
     ['Profiles, organized', 'Create instances, reorder them by drag, and open mods, folders or settings from each row.'],
-    ['Your skins, kept local', 'Import a PNG, preview it in 3D, and switch between everything you have saved.'],
+    ['Your skins, kept local', 'Import a PNG or sync Ely.by, preview in 3D OpenGL with idle animations, and switch models.'],
 ];
 const center = document.getElementById('rc');
 const left = document.getElementById('rl');
