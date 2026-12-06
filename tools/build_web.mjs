@@ -44,6 +44,38 @@ for (const item of await readdir(source, { withFileTypes: true })) {
     if (['api', 'vercel.json', 'dist', 'node_modules', 'package.json', 'package-lock.json', '.vercel'].includes(item.name)) continue;
     await cp(path.join(source, item.name), path.join(output, item.name), { recursive: true });
 }
+const remoteScreenshots = {
+    'home.png': [
+        'https://raw.githubusercontent.com/wisc-launcher/wisc/launcher-preview/wisc-home.png',
+        'https://raw.githubusercontent.com/wisc-launcher/wisc/main/docs/screenshots/wisc-qt-home.png',
+    ],
+    'library.png': [
+        'https://raw.githubusercontent.com/wisc-launcher/wisc/launcher-preview/wisc-library.png',
+        'https://raw.githubusercontent.com/wisc-launcher/wisc/main/docs/screenshots/wisc-qt-library.png',
+    ],
+    'skins.png': [
+        'https://raw.githubusercontent.com/wisc-launcher/wisc/launcher-preview/wisc-skins.png',
+        'https://raw.githubusercontent.com/wisc-launcher/wisc/main/docs/screenshots/wisc-qt-skins.png',
+    ],
+};
+let fetchedScreenshots = 0;
+if (process.env.SKIP_REMOTE_ASSETS !== '1') {
+    await Promise.all(Object.entries(remoteScreenshots).map(async ([filename, urls]) => {
+        for (const url of urls) {
+            try {
+                const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+                if (!response.ok) continue;
+                const buffer = Buffer.from(await response.arrayBuffer());
+                if (buffer.length < 1024 || !buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) continue;
+                await writeFile(path.join(output, 'assets', 'images', filename), buffer);
+                fetchedScreenshots++;
+                break;
+            } catch {
+                // Fall back to the next candidate URL or the bundled local asset.
+            }
+        }
+    }));
+}
 let pages = 0;
 const indexable = [];
 async function finish(directory) {
@@ -200,4 +232,4 @@ await writeFile(path.join(output, 'sitemap.xml'), '<?xml version="1.0" encoding=
 const discoveryFile = path.join(output, 'llms.txt');
 const discovery = await readFile(discoveryFile, 'utf8');
 await writeFile(discoveryFile, discovery.replace(/## Website\n[\s\S]*?(?=\n## Current project details)/, '## Website\n\n' + indexable.map(page => `- [${page.title}](${origin}${page.pathname}): ${page.description}`).join('\n') + '\n'));
-console.log(`Built ${pages} Wisc pages in ${path.relative(root, output)} for ${origin}`);
+console.log(`Built ${pages} Wisc pages in ${path.relative(root, output)} for ${origin} (fetched ${fetchedScreenshots} remote screenshots)`);
