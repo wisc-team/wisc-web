@@ -1,0 +1,6 @@
+# Ignore local build outputs, dependencies, and editor noise on Vercel
+node_modules/
+dist/
+.vercel/
+.vscode/
+*.log

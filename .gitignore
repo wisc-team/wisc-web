@@ -1,0 +1,12 @@
+# Dependencies and build output
+node_modules/
+dist/
+web/dist/
+.vercel/
+
+# Logs and local caches
+logs/
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
