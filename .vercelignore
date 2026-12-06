@@ -1,6 +1,13 @@
-# Ignore local build outputs, dependencies, and editor noise on Vercel
+# Ignore local build outputs, dependencies, and editor/tooling noise on Vercel
 node_modules/
 dist/
 .vercel/
+.agents/
+.gemini/
+.claude/
+.cursor/
 .vscode/
+.idea/
+.env
+.env.*
 *.log

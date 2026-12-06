@@ -4,9 +4,24 @@ dist/
 web/dist/
 .vercel/
 
-# Logs and local caches
+# Environment and local secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# AI / editor / local tooling
+.agents/
+.gemini/
+.claude/
+.cursor/
+.vscode/
+.idea/
+
+# Logs, temp files, and OS caches
 logs/
 *.log
+tmp/
+temp/
 .DS_Store
 Thumbs.db
-.vscode/
