@@ -115,6 +115,7 @@ async function finish(directory) {
                                     name: 'Wisc Launcher',
                                     applicationCategory: 'GameApplication',
                                     operatingSystem: 'Windows, Linux, macOS',
+                                    softwareRequirements: 'Windows x64 (installer/ZIP) or Python 3.10+ with PyQt6 (source)',
                                     url: `${origin}/`,
                                     downloadUrl: `${origin}/download`,
                                     screenshot: `${origin}/assets/images/home.png`,
@@ -183,14 +184,17 @@ async function finish(directory) {
                                 },
                             );
                         } else {
+                            const isArticle = articlePaths.has(pathname);
                             jsonLd.push({
                                 '@context': 'https://schema.org',
-                                '@type': articlePaths.has(pathname) ? 'TechArticle' : 'WebPage',
+                                '@type': isArticle ? 'TechArticle' : 'WebPage',
                                 name: decodedTitle,
                                 description: decodedDescription,
                                 url: pageUrl,
+                                dateModified: lastmod,
                                 inLanguage: 'en',
                                 isPartOf: { '@id': `${origin}/#website` },
+                                ...(isArticle ? { publisher: { '@type': 'Organization', name: 'Wisc Launcher', url: `${origin}/` } } : {}),
                             });
                             jsonLd.push({
                                 '@context': 'https://schema.org',
