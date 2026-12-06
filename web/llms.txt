@@ -2,7 +2,7 @@
 
 > Free, open-source Minecraft Java Edition launcher built with Python and PyQt6.
 
-Source: https://github.com/wisc-launcher/wisc
+Source: https://github.com/wisc-team/wisc-launcher
 
 ## Website
 
@@ -29,7 +29,7 @@ Source: https://github.com/wisc-launcher/wisc
 
 ## Current project details
 
-- Current release packages are Windows x64 (`Wisc-X.Y.Z-windows-x64-setup.exe` and portable `Wisc-X.Y.Z-windows-x64.zip`).
+- Check the download page for the Windows x64 and Linux x64 packages in the current release.
 - Source requires Python 3.10+ and PyQt6; Java runtimes are downloaded automatically for each launched Minecraft version.
 - Current account options are offline usernames and Ely.by (with 2FA support).
 - Ely.by accounts sync skins from Ely.by, and offline accounts can upload local custom PNG skins and capes; the 3D skin viewer uses hardware-accelerated OpenGL with software fallback.

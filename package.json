@@ -10,5 +10,8 @@
   },
   "engines": {
     "node": ">=22"
+  },
+  "devDependencies": {
+    "sharp": "0.34.5"
   }
 }

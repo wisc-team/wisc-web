@@ -3,6 +3,7 @@
 (() => {
     const toc = document.querySelector('.docs-toc');
     if (!toc) return;
+    if (matchMedia('(max-width: 920px)').matches) toc.open = false;
 
     const links = Array.from(toc.querySelectorAll('a[href^="#"]'));
     const sections = Array.from(document.querySelectorAll('.docs-section[id]'));
