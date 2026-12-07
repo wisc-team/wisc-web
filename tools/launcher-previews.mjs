@@ -25,11 +25,12 @@ async function readPng(buffer) {
 
 async function fetchPreview(name) {
     try {
-        const url = `https://raw.githubusercontent.com/${repository}/launcher-preview/wisc-${name}.png`;
-        const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+        const url = `https://raw.githubusercontent.com/${repository}/launcher-preview/wisc-${name}.png?t=${Date.now()}`;
+        const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(15000) });
         if (response.ok) return await readPng(Buffer.from(await response.arrayBuffer()));
-    } catch {
-        // An unavailable or invalid capture falls back to the last successful fetch.
+        console.warn(`Unable to fetch ${name} preview (${response.status}); checking local cache.`);
+    } catch (error) {
+        console.warn(`Unable to fetch ${name} preview (${error?.message || 'network error'}); checking local cache.`);
     }
 }
 

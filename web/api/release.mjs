@@ -7,6 +7,10 @@ const assetPatterns = {
     'linux-deb': /\.deb$/i,
     'linux-appimage': /\.AppImage$/i,
     'linux-tar': /linux-x64\.tar\.gz$/i,
+    'macos-arm64-dmg': /macos-arm64\.dmg$/i,
+    'macos-x64-dmg': /macos-x64\.dmg$/i,
+    'macos-arm64-tar': /macos-arm64\.tar\.gz$/i,
+    'macos-x64-tar': /macos-x64\.tar\.gz$/i,
     checksums: /^SHA256SUMS\.txt$/i,
 };
 
