@@ -99,3 +99,113 @@ if (hero && canvas) {
     drawWaves();
     if (!reducedMotion) rafId = requestAnimationFrame(tick);
 }
+
+const slogan = document.querySelector('.hero-copy h1');
+if (hero && slogan && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const rawText = slogan.textContent.trim();
+    if (rawText) {
+        slogan.setAttribute('aria-label', rawText);
+        slogan.textContent = '';
+
+        const chars = [];
+        const tokens = rawText.split(/(\s+)/);
+        for (const token of tokens) {
+            if (/^\s+$/.test(token)) {
+                slogan.appendChild(document.createTextNode(' '));
+            } else if (token) {
+                const wordEl = document.createElement('span');
+                wordEl.className = 'slogan-word';
+                wordEl.setAttribute('aria-hidden', 'true');
+                for (const ch of token) {
+                    const charEl = document.createElement('span');
+                    charEl.className = 'slogan-char';
+                    charEl.textContent = ch;
+                    wordEl.appendChild(charEl);
+                    chars.push({ el: charEl, cx: 0, cy: 0, active: false });
+                }
+                slogan.appendChild(wordEl);
+            }
+        }
+
+        const measureChars = () => {
+            for (let i = 0; i < chars.length; i++) {
+                const item = chars[i];
+                const prev = item.el.style.transform;
+                if (prev) item.el.style.transform = '';
+                const r = item.el.getBoundingClientRect();
+                item.cx = r.left + r.width * 0.5 + scrollX;
+                item.cy = r.top + r.height * 0.5 + scrollY;
+                if (prev) item.el.style.transform = prev;
+            }
+        };
+
+        const resetChars = () => {
+            for (let i = 0; i < chars.length; i++) {
+                if (chars[i].active) {
+                    chars[i].active = false;
+                    chars[i].el.style.transform = '';
+                    chars[i].el.style.opacity = '';
+                }
+            }
+        };
+
+        const radius = 95;
+        let lastX = null;
+        let lastY = null;
+        let rafPending = false;
+        let latestX = 0;
+        let latestY = 0;
+
+        const updateWind = () => {
+            rafPending = false;
+            const px = latestX + scrollX;
+            const py = latestY + scrollY;
+            const windX = lastX !== null ? Math.max(-18, Math.min(18, latestX - lastX)) : 0;
+            const windY = lastY !== null ? Math.max(-18, Math.min(18, latestY - lastY)) : 0;
+            lastX = latestX;
+            lastY = latestY;
+
+            for (let i = 0; i < chars.length; i++) {
+                const item = chars[i];
+                const dx = item.cx - px;
+                const dy = item.cy - py;
+                const dist = Math.hypot(dx, dy);
+                if (dist < radius) {
+                    const falloff = 1 - dist / radius;
+                    const push = falloff * falloff * 32;
+                    const nx = dist ? dx / dist : 0;
+                    const ny = dist ? dy / dist : -1;
+                    const tx = nx * push + windX * falloff * 1.6;
+                    const ty = ny * push + windY * falloff * 1.6;
+                    const rot = (nx * 16 + windX * 0.8) * falloff;
+                    item.el.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg)`;
+                    item.el.style.opacity = String((1 - falloff * 0.35).toFixed(2));
+                    item.active = true;
+                } else if (item.active) {
+                    item.active = false;
+                    item.el.style.transform = '';
+                    item.el.style.opacity = '';
+                }
+            }
+        };
+
+        hero.addEventListener('pointermove', event => {
+            if (event.pointerType === 'touch') return;
+            latestX = event.clientX;
+            latestY = event.clientY;
+            if (!rafPending) {
+                rafPending = true;
+                requestAnimationFrame(updateWind);
+            }
+        }, { passive: true });
+
+        hero.addEventListener('pointerleave', () => {
+            lastX = null;
+            lastY = null;
+            resetChars();
+        });
+
+        document.fonts.ready.then(measureChars);
+        new ResizeObserver(measureChars).observe(slogan);
+    }
+}

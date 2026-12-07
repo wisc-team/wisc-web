@@ -77,7 +77,10 @@ async function finish(directory) {
                 content = updateSocialPreview(renderPreviews(content, previews));
                 const headAdditions = [];
                 if (!content.includes('name="theme-color"')) headAdditions.push('<meta name="theme-color" content="#09090a"/>');
-                if (!content.includes('rel="apple-touch-icon"')) headAdditions.push('<link rel="apple-touch-icon" href="/assets/images/logo.png"/>');
+                if (!content.includes('sizes="48x48"')) headAdditions.push('<link rel="icon" type="image/png" sizes="48x48" href="/assets/images/icon-48.png"/>');
+                if (!content.includes('sizes="96x96"')) headAdditions.push('<link rel="icon" type="image/png" sizes="96x96" href="/assets/images/icon-96.png"/>');
+                if (!content.includes('sizes="192x192"')) headAdditions.push('<link rel="icon" type="image/png" sizes="192x192" href="/assets/images/icon-192.png"/>');
+                if (!content.includes('rel="apple-touch-icon"')) headAdditions.push('<link rel="apple-touch-icon" sizes="192x192" href="/assets/images/icon-192.png"/>');
                 if (directory === output) {
                     const robots = content.match(/<meta\b(?=[^>]*\bname=["']robots["'])[^>]*>/i)?.[0] || '';
                     if (!/\bnoindex\b/i.test(robots)) {
@@ -105,13 +108,15 @@ async function finish(directory) {
                                     softwareRequirements: 'Published x64 release package or Python 3.10+ with PyQt6 (source)',
                                     url: `${origin}/`,
                                     downloadUrl: `${origin}/download`,
+                                    image: `${origin}/assets/images/icon-192.png`,
                                     ...(homePreview ? { screenshot: `${origin}${homePreview.png}` } : {}),
                                     license: 'https://www.gnu.org/licenses/gpl-3.0.html',
                                     author: {
                                         '@type': 'Organization',
                                         name: 'Wisc Launcher',
                                         url: `${origin}/`,
-                                        sameAs: [`https://github.com/${repository}`],
+                                        logo: `${origin}/assets/images/icon-192.png`,
+                                        sameAs: [`https://github.com/${repository}`, 'https://dsc.gg/wisc'],
                                     },
                                     featureList: [
                                         'Vanilla Minecraft releases and snapshots',
@@ -128,8 +133,17 @@ async function finish(directory) {
                                     '@type': 'WebSite',
                                     '@id': `${origin}/#website`,
                                     name: 'Wisc Launcher',
+                                    alternateName: ['Wisc', site.hostname],
+                                    description: decodedDescription,
                                     url: `${origin}/`,
                                     inLanguage: 'en',
+                                    publisher: {
+                                        '@type': 'Organization',
+                                        name: 'Wisc Launcher',
+                                        url: `${origin}/`,
+                                        logo: `${origin}/assets/images/icon-192.png`,
+                                        sameAs: [`https://github.com/${repository}`, 'https://dsc.gg/wisc'],
+                                    },
                                 },
                                 {
                                     '@context': 'https://schema.org',
@@ -194,7 +208,14 @@ async function finish(directory) {
 await finish(output);
 indexable.sort((a, b) => a.pathname.localeCompare(b.pathname));
 const escapeXml = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&apos;');
-await writeFile(path.join(output, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + indexable.map(page => `  <url><loc>${escapeXml(origin + page.pathname)}</loc></url>`).join('\n') + '\n</urlset>\n');
+const buildDate = new Date().toISOString().slice(0, 10);
+const sitemapPriority = pathname => {
+    if (pathname === '/') return '1.0';
+    if (['/download', '/minecraft-launcher', '/mods', '/modpacks', '/getting-started', '/docs'].includes(pathname)) return '0.8';
+    if (['/cookies', '/licenses', '/privacy', '/refunds', '/terms'].includes(pathname)) return '0.4';
+    return '0.6';
+};
+await writeFile(path.join(output, 'sitemap.xml'), '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + indexable.map(page => `  <url><loc>${escapeXml(origin + page.pathname)}</loc><lastmod>${buildDate}</lastmod><priority>${sitemapPriority(page.pathname)}</priority></url>`).join('\n') + '\n</urlset>\n');
 // Keep the discovery file in sync with the actual indexable pages and their metadata.
 const discoveryFile = path.join(output, 'llms.txt');
 const discovery = await readFile(discoveryFile, 'utf8');

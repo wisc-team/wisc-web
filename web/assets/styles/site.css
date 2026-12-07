@@ -205,3 +205,7 @@ footer h5 { font-size: 15px; font-weight: 600; line-height: 1.5; }
 @media (max-width: 760px) {
     .docs-guides { grid-template-columns: 1fr; }
 }
+
+.nav-icon { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 6px; color: var(--mu); transition: color .15s ease, background-color .15s ease; }
+.nav-icon:hover { color: var(--tx); background: rgba(255, 255, 255, 0.08); }
+.nav-icon svg { width: 18px; height: 18px; fill: currentColor; }
