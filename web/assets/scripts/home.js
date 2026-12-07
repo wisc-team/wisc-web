@@ -1,52 +1,70 @@
 'use strict';
 
 const walkthrough = document.querySelector('.walkthrough-tabs');
-const tabs = Array.from(walkthrough.querySelectorAll('button'));
-const panels = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls')));
+if (walkthrough) {
+    const tabs = Array.from(walkthrough.querySelectorAll('button'));
+    const panels = tabs.map(tab =>
+        document.querySelector(`[role="tabpanel"][aria-labelledby="${tab.id}"]`)
+    );
 
-function selectTab(index) {
-    tabs.forEach((tab, position) => {
-        const selected = position === index;
-        tab.setAttribute('aria-selected', String(selected));
-        tab.tabIndex = selected ? 0 : -1;
-        panels[position].hidden = !selected;
-    });
-}
+    function selectTab(index) {
+        tabs.forEach((tab, position) => {
+            const selected = position === index;
+            tab.setAttribute('aria-selected', String(selected));
+            tab.toggleAttribute('focusgroupstart', selected);
+            tab.tabIndex = selected ? 0 : -1;
+            const panel = panels[position];
+            if (!panel) return;
+            if (selected) {
+                panel.removeAttribute('hidden');
+                panel.tabIndex = 0;
+            } else {
+                panel.setAttribute('hidden', 'until-found');
+                panel.removeAttribute('tabindex');
+            }
+        });
+    }
 
-walkthrough.setAttribute('role', 'tablist');
-tabs.forEach((tab, index) => {
-    tab.setAttribute('role', 'tab');
-    panels[index].setAttribute('role', 'tabpanel');
-    panels[index].setAttribute('aria-labelledby', tab.id);
-    panels[index].tabIndex = 0;
-    tab.addEventListener('click', () => selectTab(index));
-    tab.addEventListener('keydown', event => {
-        let next;
-        switch (event.key) {
-            case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
-            case 'ArrowRight': next = (index + 1) % tabs.length; break;
-            case 'Home': next = 0; break;
-            case 'End': next = tabs.length - 1; break;
-            default: return;
+    walkthrough.setAttribute('role', 'tablist');
+    tabs.forEach((tab, index) => {
+        tab.setAttribute('role', 'tab');
+        const panel = panels[index];
+        if (panel) {
+            panel.addEventListener('beforematch', () => selectTab(index));
         }
-        event.preventDefault();
-        selectTab(next);
-        tabs[next].focus();
+        tab.addEventListener('click', () => {
+            selectTab(index);
+            tab.scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' });
+        });
+        tab.addEventListener('keydown', event => {
+            let next;
+            switch (event.key) {
+                case 'ArrowLeft': next = (index + tabs.length - 1) % tabs.length; break;
+                case 'ArrowRight': next = (index + 1) % tabs.length; break;
+                case 'Home': next = 0; break;
+                case 'End': next = tabs.length - 1; break;
+                default: return;
+            }
+            event.preventDefault();
+            selectTab(next);
+            tabs[next].focus();
+            tabs[next].scrollIntoView({ block: 'nearest', inline: 'nearest', container: 'nearest' });
+        });
     });
-});
 
-function linkedPanel() {
-    return panels.findIndex(panel => location.hash === '#' + panel.id);
+    function linkedPanel() {
+        return panels.findIndex(panel => panel && location.hash === '#' + panel.id);
+    }
+
+    selectTab(Math.max(0, linkedPanel()));
+    walkthrough.hidden = false;
+    window.addEventListener('hashchange', () => {
+        const index = linkedPanel();
+        if (index === -1) return;
+        selectTab(index);
+        panels[index].scrollIntoView();
+    });
 }
-
-selectTab(Math.max(0, linkedPanel()));
-walkthrough.hidden = false;
-window.addEventListener('hashchange', () => {
-    const index = linkedPanel();
-    if (index === -1) return;
-    selectTab(index);
-    panels[index].scrollIntoView();
-});
 
 const hero = document.querySelector('.home-hero');
 const canvas = document.getElementById('bg');
@@ -71,13 +89,13 @@ if (hero && canvas) {
         if (!width || !height) return;
         context.clearRect(0, 0, width, height);
         context.lineWidth = 1;
-        for (let line = 0; line < 28; line++) {
-            const baseline = 36 + line * height * 0.84 / 28;
-            const alpha = 0.035 + 0.055 * (0.5 + 0.5 * Math.sin(line * 0.5 + phase * 0.4));
+        for (let line = 0; line < 24; line++) {
+            const baseline = 28 + line * height * 0.72 / 24;
+            const alpha = 0.03 + 0.045 * (0.5 + 0.5 * Math.sin(line * 0.5 + phase * 0.4));
             context.beginPath();
             context.strokeStyle = `rgba(255, 255, 255, ${alpha.toFixed(3)})`;
-            for (let x = 0; x <= width; x += 10) {
-                const y = baseline + 24 * Math.sin(x * 0.004 + line * 0.22 + phase) + 12 * Math.sin(x * 0.009 + line * 0.4 - phase * 0.6);
+            for (let x = 0; x <= width; x += 12) {
+                const y = baseline + 20 * Math.sin(x * 0.004 + line * 0.22 + phase) + 10 * Math.sin(x * 0.009 + line * 0.4 - phase * 0.6);
                 if (x) context.lineTo(x, y); else context.moveTo(x, y);
             }
             context.stroke();
@@ -85,7 +103,7 @@ if (hero && canvas) {
     };
 
     const tick = () => {
-        phase += 0.008;
+        phase += 0.007;
         drawWaves();
         rafId = requestAnimationFrame(tick);
     };
@@ -100,7 +118,7 @@ if (hero && canvas) {
     if (!reducedMotion) rafId = requestAnimationFrame(tick);
 }
 
-const slogan = document.querySelector('.hero-copy h1');
+const slogan = document.querySelector('.hero-title-col h1, .hero-copy h1');
 if (hero && slogan && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const rawText = slogan.textContent.trim();
     if (rawText) {
@@ -207,5 +225,40 @@ if (hero && slogan && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
 
         document.fonts.ready.then(measureChars);
         new ResizeObserver(measureChars).observe(slogan);
+    }
+}
+
+if (matchMedia('(prefers-reduced-motion: no-preference)').matches && matchMedia('(pointer: fine)').matches) {
+    for (const frame of document.querySelectorAll('.walkthrough-preview')) {
+        let tiltPending = false;
+        let px = 0.5;
+        let py = 0.5;
+
+        const applyTilt = () => {
+            tiltPending = false;
+            const rx = (0.5 - py) * 4;
+            const ry = (px - 0.5) * 4.5;
+            frame.style.transform = `perspective(1200px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+            frame.style.setProperty('--sheen-x', `${(px * 100).toFixed(1)}%`);
+            frame.style.setProperty('--sheen-y', `${(py * 100).toFixed(1)}%`);
+            frame.style.setProperty('--sheen-opacity', '1');
+        };
+
+        frame.addEventListener('pointermove', event => {
+            if (event.pointerType === 'touch') return;
+            const rect = frame.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            px = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+            py = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+            if (!tiltPending) {
+                tiltPending = true;
+                requestAnimationFrame(applyTilt);
+            }
+        }, { passive: true });
+
+        frame.addEventListener('pointerleave', () => {
+            frame.style.transform = '';
+            frame.style.setProperty('--sheen-opacity', '0');
+        });
     }
 }
