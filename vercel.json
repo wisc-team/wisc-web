@@ -1,4 +1,4 @@
-{
+﻿{
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "buildCommand": "npm run build",
@@ -48,14 +48,14 @@
           "status": 308
         },
         {
-          "src": "^/(about|benchmarks|cookies|cosmetics|docs|doctor|download|files|getting-started|help|licenses|minecraft-launcher|modpacks|mods|multiplayer|privacy|refunds|terms|troubleshooting|403|404|429|500|502|503)\\.html/?$",
+          "src": "^/(about|benchmarks|cookies|cosmetics|docs|doctor|download|files|getting-started|help|licenses|minecraft-launcher|modpacks|mods|multiplayer|privacy|refunds|safety|terms|troubleshooting|403|404|429|500|502|503)\\.html/?$",
           "headers": {
             "Location": "/$1"
           },
           "status": 308
         },
         {
-          "src": "^/(about|benchmarks|cookies|cosmetics|docs|doctor|download|files|getting-started|help|licenses|minecraft-launcher|modpacks|mods|multiplayer|privacy|refunds|terms|troubleshooting|403|404|429|500|502|503)/$",
+          "src": "^/(about|benchmarks|cookies|cosmetics|docs|doctor|download|files|getting-started|help|licenses|minecraft-launcher|modpacks|mods|multiplayer|privacy|refunds|safety|terms|troubleshooting|403|404|429|500|502|503)/$",
           "headers": {
             "Location": "/$1"
           },
@@ -66,7 +66,7 @@
           "dest": "/index.html"
         },
         {
-          "src": "^/(about|benchmarks|cookies|cosmetics|docs|doctor|download|files|getting-started|help|licenses|minecraft-launcher|modpacks|mods|multiplayer|privacy|refunds|terms|troubleshooting)$",
+          "src": "^/(about|benchmarks|cookies|cosmetics|docs|doctor|download|files|getting-started|help|licenses|minecraft-launcher|modpacks|mods|multiplayer|privacy|refunds|safety|terms|troubleshooting)$",
           "dest": "/$1.html"
         },
         {
