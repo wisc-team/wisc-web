@@ -16,7 +16,7 @@ if (!['http:', 'https:'].includes(site.protocol) || site.username || site.passwo
 const origin = site.origin;
 const decodeHtml = value => value.replace(/&(amp|quot|lt|gt|#x27);/g, entity => ({ '&amp;': '&', '&quot;': '"', '&lt;': '<', '&gt;': '>', '&#x27;': "'" })[entity]);
 const serializeJsonLd = items => items.map(data => `<script type="application/ld+json">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>`).join('');
-const articlePaths = new Set(['/benchmarks', '/cosmetics', '/docs', '/doctor', '/getting-started', '/minecraft-launcher', '/modpacks', '/mods', '/multiplayer', '/troubleshooting']);
+const articlePaths = new Set(['/benchmarks', '/cosmetics', '/docs', '/doctor', '/getting-started', '/minecraft-launcher', '/modpacks', '/mods', '/multiplayer', '/safety', '/troubleshooting']);
 const breadcrumbLabel = (pathname, title) => {
     const labels = {
         '/about': 'About',
@@ -36,6 +36,7 @@ const breadcrumbLabel = (pathname, title) => {
         '/multiplayer': 'Multiplayer',
         '/privacy': 'Privacy',
         '/refunds': 'Refunds',
+        '/safety': 'Safety & Trust',
         '/terms': 'Terms',
         '/troubleshooting': 'Troubleshooting',
     };
@@ -211,7 +212,7 @@ const escapeXml = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;'
 const buildDate = new Date().toISOString().slice(0, 10);
 const sitemapPriority = pathname => {
     if (pathname === '/') return '1.0';
-    if (['/download', '/minecraft-launcher', '/mods', '/modpacks', '/getting-started', '/docs'].includes(pathname)) return '0.8';
+    if (['/download', '/minecraft-launcher', '/mods', '/modpacks', '/getting-started', '/docs', '/safety'].includes(pathname)) return '0.8';
     if (['/cookies', '/licenses', '/privacy', '/refunds', '/terms'].includes(pathname)) return '0.4';
     return '0.6';
 };
