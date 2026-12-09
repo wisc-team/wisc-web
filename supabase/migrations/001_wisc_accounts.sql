@@ -196,3 +196,16 @@ create policy "user_sync_blobs_select_own"
     on public.user_sync_blobs for select
     to authenticated
     using (auth.uid() = user_id);
+
+-- ---------------------------------------------------------------------------
+-- Explicit Table Grants for service_role
+-- ---------------------------------------------------------------------------
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on table
+    public.profiles,
+    public.user_devices,
+    public.user_textures,
+    public.user_sync_blobs,
+    public.oauth_exchange_codes,
+    public.rate_limits
+to service_role;
