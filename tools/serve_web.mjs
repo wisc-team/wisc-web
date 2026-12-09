@@ -4,6 +4,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import release from '../web/api/release.mjs';
+import wiscApi from '../web/api/wisc.mjs';
 
 const root = path.resolve(fileURLToPath(new URL('../dist/web/', import.meta.url)));
 const port = Number(process.env.PORT || 3000);
@@ -21,7 +22,8 @@ http.createServer(async (req, res) => {
     try {
         const url = new URL(req.url, 'http://localhost');
         const pathname = decodeURIComponent(url.pathname);
-        if (pathname !== '/api/release' && req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
+        const isWiscApi = pathname === '/api/wisc' || pathname.startsWith('/api/wisc/');
+        if (pathname !== '/api/release' && !isWiscApi && req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
         let file;
         let status = 200;
         const headers = {};
@@ -31,6 +33,10 @@ http.createServer(async (req, res) => {
                     for (const [key, value] of Object.entries(headers)) res.setHeader(key, value);
                     return await release(req, res);
                 }
+                if (isWiscApi) {
+                    for (const [key, value] of Object.entries(headers)) res.setHeader(key, value);
+                    return await wiscApi(req, res);
+                }
                 file = await staticFile(pathname);
                 if (file) break;
                 continue;
@@ -39,6 +45,10 @@ http.createServer(async (req, res) => {
             const substitute = value => pathname.replace(rule.pattern, value);
             for (const [key, value] of Object.entries(rule.headers || {})) headers[key] = substitute(value);
             if (rule.continue) continue;
+            if (isWiscApi && rule.dest?.startsWith('/api/wisc')) {
+                for (const [key, value] of Object.entries(headers)) res.setHeader(key, value);
+                return await wiscApi(req, res);
+            }
             status = rule.status || 200;
             if (headers.Location) {
                 headers.Location += url.search;

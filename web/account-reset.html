@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><title>Reset Password | Wisc Launcher</title>
+<meta content="Set a new password for your Wisc Account." name="description"/>
+<link href="/favicon.ico" rel="icon" sizes="any"/>
+<meta content="noindex, nofollow" name="robots"/>
+<link href="/assets/styles/home.css" rel="stylesheet"/><link href="/assets/styles/site.css" rel="stylesheet"/><script defer="" src="/assets/scripts/site.js"></script><script defer="" src="/assets/scripts/account-reset.js"></script>
+<style>
+.auth-shell { max-width: 480px; margin: 0 auto; }
+.auth-card { background: var(--s1); border: 1px solid var(--line); border-radius: 10px; padding: 28px; }
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.field label { font: 600 13px/1.4 var(--px); color: var(--tx); }
+.field input { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--tx); font: 400 14px/1.4 var(--sans); }
+.status-box { margin-bottom: 16px; padding: 12px 14px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--s2); font-size: 13.5px; }
+.status-box.error { border-color: #c94a4a; color: #ffd4d4; }
+.status-box.ok { border-color: var(--accent); color: #d8ffd1; }
+.hidden { display: none !important; }
+</style></head>
+<body><a class="skip-link" href="#main">Skip to content</a>
+<nav aria-label="Main navigation" class="site-nav">
+    <div class="wrap">
+        <a class="brand" href="/"><img alt="" height="22" src="/assets/images/logo.png" width="33"/>Wisc</a>
+        <div class="links"><a href="/#launcher-features">Launcher</a><a href="/mods">Mods</a><a href="/docs">Docs</a><a href="/help">Help</a><a href="/safety">Safety</a></div>
+        <div class="nav-actions"><a class="btn w" href="/account">Account</a></div>
+    </div>
+</nav>
+<main class="page wrap" id="main">
+    <div class="auth-shell">
+        <header class="page-heading">
+            <p class="eyebrow">WISC ACCOUNT</p>
+            <h1>Reset Password</h1>
+            <p class="lede">Enter a new password for your Wisc Account.</p>
+        </header>
+        <div id="reset-status" class="status-box hidden" role="status"></div>
+        <section class="auth-card">
+            <form id="form-reset">
+                <div class="field">
+                    <label for="new-password">New Password</label>
+                    <input id="new-password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"/>
+                </div>
+                <div class="field">
+                    <label for="confirm-password">Confirm Password</label>
+                    <input id="confirm-password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"/>
+                </div>
+                <button type="submit" class="btn w" style="width:100%">Update Password</button>
+            </form>
+        </section>
+    </div>
+</main>
+</body></html>

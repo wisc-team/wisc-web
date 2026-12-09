@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1" name="viewport"/><title>Wisc Account | Wisc Launcher</title>
+<meta content="Sign in to your Wisc Account, connect Google login, manage signed-in PCs, or delete your account." name="description"/>
+<link href="/favicon.ico" rel="icon" sizes="any"/>
+<meta content="noindex, nofollow" name="robots"/>
+<link href="/assets/styles/home.css" rel="stylesheet"/><link href="/assets/styles/site.css" rel="stylesheet"/><script defer="" src="/assets/scripts/site.js"></script><script defer="" src="/assets/scripts/account.js"></script>
+<style>
+.auth-shell { max-width: 520px; margin: 0 auto; }
+.auth-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+.auth-tabs .btn[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #090c08; }
+.auth-card { background: var(--s1); border: 1px solid var(--line); border-radius: 10px; padding: 28px; }
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.field label { font: 600 13px/1.4 var(--px); color: var(--tx); }
+.field input, .field select {
+    width: 100%; min-height: 44px; padding: 10px 12px;
+    border-radius: 6px; border: 1px solid var(--line);
+    background: var(--bg); color: var(--tx); font: 400 14px/1.4 var(--sans);
+}
+.field small { color: var(--mu); font-size: 12px; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--mu); font-size: 12px; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.status-box { margin-bottom: 16px; padding: 12px 14px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--s2); font-size: 13.5px; }
+.status-box.error { border-color: #c94a4a; color: #ffd4d4; }
+.status-box.ok { border-color: var(--accent); color: #d8ffd1; }
+.device-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.device-row:last-child { border-bottom: 0; }
+.danger-zone { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); }
+.btn.danger { border-color: #8f3434; color: #ffb4b4; }
+.btn.danger:hover { background: #361616; border-color: #c94a4a; }
+.hidden { display: none !important; }
+</style></head>
+<body><a class="skip-link" href="#main">Skip to content</a>
+<nav aria-label="Main navigation" class="site-nav">
+    <div class="wrap">
+        <a class="brand" href="/"><img alt="" height="22" src="/assets/images/logo.png" width="33"/>Wisc</a>
+        <div class="links"><a href="/#launcher-features">Launcher</a><a href="/mods">Mods</a><a href="/docs">Docs</a><a href="/help">Help</a><a href="/safety">Safety</a></div>
+        <div class="nav-actions">
+            <a class="btn w" href="/download">Download</a>
+        </div>
+    </div>
+</nav>
+<main class="page wrap" id="main">
+    <div class="auth-shell">
+        <header class="page-heading">
+            <p class="eyebrow">WISC ACCOUNT</p>
+            <h1 id="page-title">Sign in to Wisc</h1>
+            <p class="lede" id="page-subtitle">Manage your Wisc Account, connected PCs, and recovery settings.</p>
+        </header>
+
+        <div id="status-banner" class="status-box hidden" role="status"></div>
+
+        <!-- 1. Sign In / Register Card -->
+        <section id="auth-view" class="auth-card">
+            <div class="auth-tabs" role="tablist">
+                <button type="button" class="btn" id="tab-login" aria-selected="true">Sign In</button>
+                <button type="button" class="btn" id="tab-register" aria-selected="false">Create Account</button>
+                <button type="button" class="btn" id="tab-forgot" aria-selected="false">Reset Password</button>
+            </div>
+
+            <button type="button" class="btn" id="btn-google" style="width:100%">Continue with Google</button>
+            <div class="auth-divider">or with email</div>
+
+            <form id="form-login">
+                <div class="field">
+                    <label for="login-identifier">Username or Email</label>
+                    <input id="login-identifier" autocomplete="username" required maxlength="254" placeholder="Steve or you@example.com"/>
+                </div>
+                <div class="field">
+                    <label for="login-password">Password</label>
+                    <input id="login-password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"/>
+                </div>
+                <button type="submit" class="btn w" style="width:100%">Sign In</button>
+            </form>
+
+            <form id="form-register" class="hidden">
+                <div class="field">
+                    <label for="reg-username">Wisc Username</label>
+                    <input id="reg-username" required minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" placeholder="Steve_01"/>
+                    <small id="reg-username-hint">3–16 characters: letters, numbers, and underscores.</small>
+                </div>
+                <div class="field">
+                    <label for="reg-email">Email</label>
+                    <input id="reg-email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"/>
+                    <small>Used for sign-in and password resets.</small>
+                </div>
+                <div class="field">
+                    <label for="reg-password">Password</label>
+                    <input id="reg-password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"/>
+                </div>
+                <button type="submit" class="btn w" style="width:100%">Create Wisc Account</button>
+            </form>
+
+            <form id="form-forgot" class="hidden">
+                <div class="field">
+                    <label for="forgot-email">Account Email</label>
+                    <input id="forgot-email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com"/>
+                    <small>We will send a password reset link if an account exists for this email.</small>
+                </div>
+                <button type="submit" class="btn w" style="width:100%">Send Reset Email</button>
+            </form>
+        </section>
+
+        <!-- 2. Google New User Username Claim Card -->
+        <section id="claim-view" class="auth-card hidden">
+            <h2>Choose your Wisc username</h2>
+            <p class="lede" style="margin-top:8px;margin-bottom:20px">Pick your unique in-game and launcher username (Minecraft rules: 3–16 letters, numbers, underscores).</p>
+            <form id="form-claim">
+                <div class="field">
+                    <label for="claim-username">Username</label>
+                    <input id="claim-username" required minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" placeholder="YourName"/>
+                    <small id="claim-username-hint">Checked for uniqueness automatically.</small>
+                </div>
+                <button type="submit" class="btn w" style="width:100%">Claim Username &amp; Continue</button>
+            </form>
+        </section>
+
+        <!-- 3. Signed-In Web Portal Card -->
+        <section id="portal-view" class="auth-card hidden">
+            <h2 id="profile-username">Account</h2>
+            <p class="lede" id="profile-meta" style="margin-top:6px;margin-bottom:20px"></p>
+
+            <form id="form-profile">
+                <div class="field">
+                    <label for="edit-skin-model">Default Skin Model</label>
+                    <select id="edit-skin-model">
+                        <option value="classic">Classic (4px arms)</option>
+                        <option value="slim">Slim / Alex (3px arms)</option>
+                    </select>
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap">
+                    <button type="submit" class="btn w">Save Preferences</button>
+                    <button type="button" class="btn" id="btn-logout">Sign Out</button>
+                </div>
+            </form>
+
+            <div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--line)">
+                <h3 style="font-size:18px;margin-bottom:10px">Signed-in Devices</h3>
+                <div id="devices-list"><p style="color:var(--mu)">Loading devices...</p></div>
+            </div>
+
+            <div class="danger-zone">
+                <h3 style="font-size:18px;margin-bottom:8px">Delete Wisc Account</h3>
+                <p style="color:var(--mu);font-size:13.5px;margin-bottom:12px">Permanently removes your Wisc profile, active device sessions, and any uploaded skins/capes.</p>
+                <div class="field">
+                    <label for="delete-confirm">Type DELETE to confirm</label>
+                    <input id="delete-confirm" placeholder="DELETE"/>
+                </div>
+                <button type="button" class="btn danger" id="btn-delete-account">Permanently Delete Account</button>
+            </div>
+        </section>
+    </div>
+</main>
+<footer><div class="wrap"><div><a class="brand" href="/"><img alt="" height="22" src="/assets/images/logo.png" width="33"/>Wisc</a><p style="margin-top:12px;max-width:270px">Free and open-source Minecraft Java Edition launcher.</p></div><div><h5>Account</h5><a href="/account">Wisc Account</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div></div></footer>
+</body></html>

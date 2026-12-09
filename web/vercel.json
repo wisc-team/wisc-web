@@ -6,6 +6,9 @@
   "functions": {
     "api/release.mjs": {
       "maxDuration": 15
+    },
+    "api/wisc.mjs": {
+      "maxDuration": 15
     }
   },
   "routes": [
@@ -18,6 +21,24 @@
         "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
       },
       "continue": true
+    },
+    {
+      "src": "^/api/wisc/(.+)$",
+      "dest": "/api/wisc?route=$1"
+    },
+    {
+      "src": "^/account/?$",
+      "dest": "/account.html",
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
+    },
+    {
+      "src": "^/account/reset/?$",
+      "dest": "/account-reset.html",
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
     },
     {
       "src": "^/(?:home|index)(?:\\.html)?/?$",
