@@ -1,36 +1,46 @@
 const MAX_BODY_BYTES = 32 * 1024;
+export const OFFICIAL_SITE_ORIGIN = 'https://wisc.is-a.software';
+const LEGACY_SITE_ORIGIN = 'https://wisc-web.vercel.app';
 
-export function getRequestOrigin(req, configuredSiteUrl) {
-    if (configuredSiteUrl) {
-        try {
-            return new URL(configuredSiteUrl).origin;
-        } catch {
-            // Fall through to request headers
-        }
+function normalizeOrigin(candidate) {
+    if (!candidate) return undefined;
+    try {
+        const url = new URL(candidate.includes('://') ? candidate : `https://${candidate}`);
+        if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return undefined;
+        return url.origin;
+    } catch {
+        return undefined;
     }
+}
+
+function siteOrigins(env) {
+    return [
+        OFFICIAL_SITE_ORIGIN,
+        LEGACY_SITE_ORIGIN,
+        normalizeOrigin(env.SITE_URL),
+        normalizeOrigin(env.VERCEL_PROJECT_PRODUCTION_URL),
+        normalizeOrigin(env.VERCEL_URL),
+    ].filter(Boolean);
+}
+
+export function getRequestOrigin(req, env = process.env) {
     const proto = String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim();
     const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'localhost:3000')
         .split(',')[0]
         .trim();
-    return `${proto}://${host}`;
+    const origin = `${proto}://${host}`;
+    // OAuth must return to the origin that saved the launcher handoff in sessionStorage.
+    if (siteOrigins(env).includes(origin)) return origin;
+    if (!env.VERCEL && !env.VERCEL_ENV && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return origin;
+    return normalizeOrigin(env.SITE_URL) || OFFICIAL_SITE_ORIGIN;
 }
 
 export function getAllowedCorsOrigins(req, env = process.env) {
-    const origins = new Set();
-    for (const candidate of [
-        env.SITE_URL,
-        env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : '',
-        env.VERCEL_URL ? `https://${env.VERCEL_URL}` : '',
+    const origins = new Set([
+        ...siteOrigins(env),
         'http://localhost:3000',
         'http://127.0.0.1:3000',
-    ]) {
-        if (!candidate) continue;
-        try {
-            origins.add(new URL(candidate.includes('://') ? candidate : `https://${candidate}`).origin);
-        } catch {
-            // ignore invalid origin
-        }
-    }
+    ]);
     if (typeof env.WISC_ALLOWED_ORIGINS === 'string') {
         for (const item of env.WISC_ALLOWED_ORIGINS.split(',')) {
             const trimmed = item.trim();

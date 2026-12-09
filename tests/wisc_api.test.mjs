@@ -245,6 +245,22 @@ const TEST_ENV = {
     WISC_OAUTH_SECRET: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
 };
 
+test('Google OAuth returns to the official site even with a legacy production setting', async () => {
+    const handler = createWiscHandler({
+        supabase: createFakeSupabase(),
+        env: { ...TEST_ENV, SITE_URL: 'https://wisc-web.vercel.app' },
+    });
+    const res = makeMockRes();
+    await handler(makeMockReq('GET', '/api/wisc/auth/google/url', {
+        headers: { host: 'wisc.is-a.software', 'x-forwarded-proto': 'https' },
+    }), res);
+
+    assert.equal(res.statusCode, 200);
+    const url = new URL(res.json().url);
+    assert.equal(url.searchParams.get('provider'), 'google');
+    assert.equal(url.searchParams.get('redirect_to'), 'https://wisc.is-a.software/account');
+});
+
 test('register, login by username/email, multi-PC refresh, revoke, and hard delete', async () => {
     const supabase = createFakeSupabase();
     const deletedR2Keys = [];

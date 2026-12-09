@@ -4,13 +4,13 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { buildPreviews, previewNames, renderPreviews } from './launcher-previews.mjs';
 import { repository } from '../web/api/release.mjs';
+import { OFFICIAL_SITE_ORIGIN } from '../web/api/_lib/http.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const source = path.join(root, 'web');
 if (process.argv.slice(2).some(argument => argument !== '--service')) throw new Error('Usage: node tools/build_web.mjs [--service]');
 const output = process.argv.includes('--service') ? path.join(source, 'dist') : path.join(root, 'dist', 'web');
-const vercelProduction = process.env.VERCEL_ENV === 'production' ? process.env.VERCEL_URL : undefined;
-const configured = process.env.SITE_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL || vercelProduction || 'http://localhost:3000';
+const configured = process.env.SITE_URL || OFFICIAL_SITE_ORIGIN;
 const site = new URL(configured.includes('://') ? configured : `https://${configured}`);
 if (!['http:', 'https:'].includes(site.protocol) || site.username || site.password || site.pathname !== '/' || site.search || site.hash) throw new Error('SITE_URL must be a plain HTTP(S) origin, for example https://launcher.example.com');
 const origin = site.origin;

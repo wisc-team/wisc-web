@@ -212,7 +212,7 @@ export function createWiscHandler({
 
             // 3. Google OAuth URL
             if (route === '/auth/google/url' && req.method === 'GET') {
-                const origin = getRequestOrigin(req, env.SITE_URL);
+                const origin = getRequestOrigin(req, env);
                 const redirectTo = `${origin}/account`;
                 return sendJson(res, 200, {
                     ok: true,
@@ -460,7 +460,7 @@ export function createWiscHandler({
                 const emailCheck = validateEmail(body.email);
                 if (!emailCheck.valid) return sendError(res, 400, 'INVALID_EMAIL', emailCheck.reason);
 
-                const origin = getRequestOrigin(req, env.SITE_URL);
+                const origin = getRequestOrigin(req, env);
                 try {
                     await supabase.recoverPassword(emailCheck.email, `${origin}/account/reset`);
                 } catch {

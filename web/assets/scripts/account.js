@@ -1,6 +1,7 @@
 (() => {
     const STORAGE_SESSION_KEY = 'wisc_web_session_v1';
     const LAUNCHER_FLOW_KEY = 'wisc_launcher_oauth_v1';
+    const LAUNCHER_FLOW_TTL_MS = 180_000;
 
     const statusBanner = document.getElementById('status-banner');
     const authView = document.getElementById('auth-view');
@@ -62,19 +63,23 @@
         const port = Number(params.get('port'));
         const state = params.get('state') || '';
         const challenge = params.get('challenge') || '';
-        if (!Number.isInteger(port) || port < 1024 || port > 65535 || state.length < 16 || challenge.length < 32) {
+        if (!Number.isInteger(port) || port < 1024 || port > 65535 ||
+            !/^[a-f0-9]{32}$/.test(state) || !/^[A-Za-z0-9_-]{43}$/.test(challenge)) {
             return null;
         }
-        return { port, state, challenge };
+        return { port, state, challenge, selectAccount: params.get('prompt') === 'select_account' };
     }
 
     function saveLauncherFlow(flow) {
-        sessionStorage.setItem(LAUNCHER_FLOW_KEY, JSON.stringify(flow));
+        sessionStorage.setItem(LAUNCHER_FLOW_KEY, JSON.stringify({
+            ...flow, expiresAt: Date.now() + LAUNCHER_FLOW_TTL_MS,
+        }));
     }
 
     function loadLauncherFlow() {
         try {
-            return JSON.parse(sessionStorage.getItem(LAUNCHER_FLOW_KEY) || 'null');
+            const flow = JSON.parse(sessionStorage.getItem(LAUNCHER_FLOW_KEY) || 'null');
+            return flow?.expiresAt > Date.now() ? flow : null;
         } catch {
             return null;
         }
@@ -97,7 +102,7 @@
         return { status: res.status, ok: res.ok, data };
     }
 
-    async function completeLauncherHandoff(accessToken, refreshToken, flow) {
+    async function completeLauncherHandoff(accessToken, refreshToken, flow, reuseSession = false) {
         showStatus('Returning you to Wisc Launcher...', 'ok');
         const result = await apiFetch('/auth/launcher-handoff', {
             method: 'POST',
@@ -109,14 +114,64 @@
             },
         });
         if (!result.ok) {
-            showStatus(result.data?.error || 'Could not hand off login to Wisc Launcher.', 'error');
-            return;
+            if (reuseSession && result.status === 401) {
+                return false;
+            }
+            if (result.status === 404 && result.data?.code === 'PROFILE_NOT_FOUND') {
+                clearStatus();
+                showClaimView(accessToken, refreshToken);
+            } else {
+                showStatus(result.data?.error || 'Could not connect to Wisc Launcher.', 'error');
+            }
+            return true;
         }
         clearLauncherFlow();
         const callbackUrl = new URL(`http://127.0.0.1:${flow.port}/callback`);
         callbackUrl.searchParams.set('code', result.data.code);
         callbackUrl.searchParams.set('state', result.data.state);
-        window.location.assign(callbackUrl.toString());
+        window.location.replace(callbackUrl.toString());
+        return true;
+    }
+
+    function showLauncherView() {
+        authView.classList.add('hidden');
+        claimView.classList.add('hidden');
+        portalView.classList.add('hidden');
+        pageTitle.textContent = 'Connect to Wisc Launcher';
+        pageSubtitle.textContent = '';
+    }
+
+    async function openGoogleSignIn(fromLauncher = false) {
+        if (fromLauncher) {
+            showStatus('Opening Google sign-in…');
+        } else {
+            clearStatus();
+        }
+        try {
+            const res = await apiFetch('/auth/google/url');
+            if (res.ok && res.data?.url) {
+                if (fromLauncher) {
+                    window.location.replace(res.data.url);
+                } else {
+                    window.location.assign(res.data.url);
+                }
+                return;
+            }
+            showStatus(res.data?.error || 'Google sign-in is unavailable right now.', 'error');
+        } catch {
+            showStatus('Could not reach Wisc to open Google sign-in.', 'error');
+        }
+    }
+
+    async function startLauncherSignIn(flow) {
+        const existing = loadWebSession();
+        if (!flow.selectAccount && existing?.access_token && existing.refresh_token) {
+            if (await completeLauncherHandoff(existing.access_token, existing.refresh_token, flow, true)) {
+                return;
+            }
+            clearWebSession();
+        }
+        await openGoogleSignIn(true);
     }
 
     function showAuthView() {
@@ -292,11 +347,23 @@
         const errDesc = params.get('error_description') || params.get('error');
         history.replaceState(null, '', window.location.pathname + window.location.search);
 
+        const flow = loadLauncherFlow();
+        if (flow && (errDesc || accessToken)) showLauncherView();
         if (errDesc) {
+            clearLauncherFlow();
+            if (!flow) showAuthView();
             showStatus(errDesc, 'error');
             return true;
         }
         if (!accessToken) return false;
+        if (flow) {
+            if (refreshToken) {
+                await completeLauncherHandoff(accessToken, refreshToken, flow);
+            } else {
+                showStatus('Google did not return a complete session. Retry from Wisc Launcher.', 'error');
+            }
+            return true;
+        }
 
         const me = await apiFetch('/me', { token: accessToken });
         if (me.status === 404 && me.data?.code === 'PROFILE_NOT_FOUND') {
@@ -304,13 +371,8 @@
             return true;
         }
         if (!me.ok) {
+            showAuthView();
             showStatus(me.data?.error || 'Google sign-in failed.', 'error');
-            return true;
-        }
-
-        const flow = loadLauncherFlow();
-        if (flow && refreshToken) {
-            await completeLauncherHandoff(accessToken, refreshToken, flow);
             return true;
         }
 
@@ -328,18 +390,10 @@
         const urlLauncherFlow = getLauncherParamsFromUrl();
         if (urlLauncherFlow) {
             saveLauncherFlow(urlLauncherFlow);
-            pageSubtitle.textContent = 'Sign in with Google or email to connect your Wisc Launcher.';
+            showLauncherView();
         }
 
-        document.getElementById('btn-google').onclick = async () => {
-            clearStatus();
-            const res = await apiFetch('/auth/google/url');
-            if (!res.ok || !res.data?.url) {
-                showStatus(res.data?.error || 'Google sign-in is unavailable right now.', 'error');
-                return;
-            }
-            window.location.assign(res.data.url);
-        };
+        document.getElementById('btn-google').onclick = () => openGoogleSignIn();
 
         forms.login.onsubmit = async event => {
             event.preventDefault();
@@ -410,11 +464,11 @@
         if (handledOAuth) return;
 
         if (urlLauncherFlow) {
-            // If launcher explicitly requested OAuth sign-in, go straight to auth card.
-            showAuthView();
+            await startLauncherSignIn(urlLauncherFlow);
             return;
         }
 
+        clearLauncherFlow();
         const existing = loadWebSession();
         if (existing?.access_token) {
             await showPortalView(existing);
@@ -423,5 +477,5 @@
         }
     }
 
-    init();
+    init().catch(() => showStatus('Could not reach Wisc. Please try again.', 'error'));
 })();
