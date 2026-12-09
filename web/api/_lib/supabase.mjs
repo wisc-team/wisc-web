@@ -1,4 +1,5 @@
 const REQUEST_TIMEOUT_MS = 10_000;
+const PROFILE_TEXTURES_SELECT = '*,textures:user_textures!user_textures_user_id_fkey(id,kind,model,r2_key,sha256,byte_size,is_public,created_at)';
 
 export class SupabaseApiError extends Error {
     constructor(status, code, message, details = null) {
@@ -7,6 +8,14 @@ export class SupabaseApiError extends Error {
         this.code = code;
         this.details = details;
     }
+}
+
+export function getServiceRoleHeaders(key) {
+    const headers = { apikey: key };
+    if (String(key).startsWith('eyJ')) {
+        headers.Authorization = `Bearer ${key}`;
+    }
+    return headers;
 }
 
 export function createSupabaseClient({ url, anonKey, serviceRoleKey, fetchImpl = fetch }) {
@@ -20,15 +29,11 @@ export function createSupabaseClient({ url, anonKey, serviceRoleKey, fetchImpl =
                 'Wisc account backend is not configured on this server.',
             );
         }
-        const key = useServiceRole ? serviceRoleKey : anonKey;
         const reqHeaders = {
-            apikey: key,
+            ...(useServiceRole ? getServiceRoleHeaders(serviceRoleKey) : { apikey: anonKey }),
             Accept: 'application/json',
             ...headers,
         };
-        if (useServiceRole && !reqHeaders.Authorization && String(serviceRoleKey).startsWith('eyJ')) {
-            reqHeaders.Authorization = `Bearer ${serviceRoleKey}`;
-        }
         let serializedBody;
         if (body !== undefined) {
             reqHeaders['Content-Type'] = 'application/json';
@@ -281,6 +286,62 @@ export function createSupabaseClient({ url, anonKey, serviceRoleKey, fetchImpl =
                 },
             );
             return Array.isArray(rows) ? rows[0] || null : null;
+        },
+
+        async getProfileByMcUuid(mcUuid) {
+            const rows = await request(
+                `/rest/v1/profiles?mc_uuid=eq.${encodeURIComponent(mcUuid)}&select=${PROFILE_TEXTURES_SELECT}&limit=1`,
+                { useServiceRole: true },
+            );
+            return Array.isArray(rows) ? rows[0] || null : null;
+        },
+
+        async getTextureProfile(userId) {
+            const rows = await request(
+                `/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=${PROFILE_TEXTURES_SELECT}&textures.order=created_at.desc&limit=1`,
+                { useServiceRole: true },
+            );
+            return Array.isArray(rows) ? rows[0] || null : null;
+        },
+
+        async getOwnedSkin(userId, textureId) {
+            const rows = await request(
+                `/rest/v1/user_textures?user_id=eq.${encodeURIComponent(userId)}&id=eq.${encodeURIComponent(textureId)}&kind=eq.skin&select=id,model&limit=1`,
+                { useServiceRole: true },
+            );
+            return Array.isArray(rows) ? rows[0] || null : null;
+        },
+
+        async hasPublicTexture(key) {
+            const rows = await request(
+                `/rest/v1/user_textures?r2_key=eq.${encodeURIComponent(key)}&is_public=eq.true&select=id&limit=1`,
+                { useServiceRole: true },
+            );
+            return Array.isArray(rows) && rows.length > 0;
+        },
+
+        async replaceTexture(row) {
+            return request('/rest/v1/rpc/wisc_replace_texture', {
+                method: 'POST',
+                useServiceRole: true,
+                body: {
+                    p_user_id: row.user_id,
+                    p_id: row.id,
+                    p_kind: row.kind,
+                    p_model: row.model,
+                    p_r2_key: row.r2_key,
+                    p_sha256: row.sha256,
+                    p_byte_size: row.byte_size,
+                },
+            });
+        },
+
+        async removeTexture(userId, textureId) {
+            return request('/rest/v1/rpc/wisc_remove_texture', {
+                method: 'POST',
+                useServiceRole: true,
+                body: { p_user_id: userId, p_id: textureId },
+            });
         },
 
         async listUserTextureKeys(userId) {

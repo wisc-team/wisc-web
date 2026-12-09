@@ -3,8 +3,20 @@ import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import release from '../web/api/release.mjs';
-import wiscApi from '../web/api/wisc.mjs';
+
+try {
+    process.loadEnvFile?.(new URL('../.env', import.meta.url));
+} catch {
+    // Optional local .env file
+}
+
+const { default: release } = await import('../web/api/release.mjs');
+const { default: wiscApi } = await import('../web/api/wisc.mjs');
+const { default: yggdrasilApi } = await import('../web/api/yggdrasil.mjs');
+const apiRoutes = [
+    ['/api/wisc', wiscApi],
+    ['/api/yggdrasil', yggdrasilApi],
+];
 
 const root = path.resolve(fileURLToPath(new URL('../dist/web/', import.meta.url)));
 const port = Number(process.env.PORT || 3000);
@@ -22,20 +34,17 @@ http.createServer(async (req, res) => {
     try {
         const url = new URL(req.url, 'http://localhost');
         const pathname = decodeURIComponent(url.pathname);
-        const isWiscApi = pathname === '/api/wisc' || pathname.startsWith('/api/wisc/');
-        if (pathname !== '/api/release' && !isWiscApi && req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
+        const api = pathname === '/api/release' ? release
+            : apiRoutes.find(([prefix]) => pathname === prefix || pathname.startsWith(prefix + '/'))?.[1];
+        if (!api && req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
         let file;
         let status = 200;
         const headers = {};
         for (const rule of rules) {
             if (rule.handle === 'filesystem') {
-                if (pathname === '/api/release') {
+                if (api) {
                     for (const [key, value] of Object.entries(headers)) res.setHeader(key, value);
-                    return await release(req, res);
-                }
-                if (isWiscApi) {
-                    for (const [key, value] of Object.entries(headers)) res.setHeader(key, value);
-                    return await wiscApi(req, res);
+                    return await api(req, res);
                 }
                 file = await staticFile(pathname);
                 if (file) break;
@@ -45,9 +54,9 @@ http.createServer(async (req, res) => {
             const substitute = value => pathname.replace(rule.pattern, value);
             for (const [key, value] of Object.entries(rule.headers || {})) headers[key] = substitute(value);
             if (rule.continue) continue;
-            if (isWiscApi && rule.dest?.startsWith('/api/wisc')) {
+            if (api && rule.dest?.startsWith('/api/')) {
                 for (const [key, value] of Object.entries(headers)) res.setHeader(key, value);
-                return await wiscApi(req, res);
+                return await api(req, res);
             }
             status = rule.status || 200;
             if (headers.Location) {

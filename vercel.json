@@ -9,6 +9,9 @@
     },
     "api/wisc.mjs": {
       "maxDuration": 15
+    },
+    "api/yggdrasil.mjs": {
+      "maxDuration": 15
     }
   },
   "routes": [
@@ -25,6 +28,10 @@
         {
           "src": "^/api/wisc/(.+)$",
           "dest": "/api/wisc?route=$1"
+        },
+        {
+          "src": "^/api/yggdrasil/(.+)$",
+          "dest": "/api/yggdrasil?route=$1"
         },
         {
           "src": "^/account/?$",

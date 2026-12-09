@@ -8,8 +8,17 @@ import {
     sendError,
     sendJson,
 } from './http.mjs';
-import { deleteR2ObjectsIfConfigured } from './r2.mjs';
 import { SupabaseApiError } from './supabase.mjs';
+import { createSupabaseStorage } from './supabase_storage.mjs';
+import {
+    MAX_TEXTURE_BODY_BYTES,
+    TEXTURE_ID_RE,
+    buildTextureKey,
+    decodeBase64Image,
+    prepareTextureImage,
+    serializeTexture,
+    validateTextureKind,
+} from './textures.mjs';
 import {
     generateMcUuid,
     sanitizeDevice,
@@ -113,6 +122,15 @@ function buildSessionResponse(authData, profile, email) {
     };
 }
 
+function textureProfileResponse(row) {
+    const profile = serializeProfile(row);
+    return {
+        profile,
+        active_skin_id: profile.active_skin_id,
+        active_cape_id: profile.active_cosmetics.cape_id || null,
+    };
+}
+
 function mapAuthError(err) {
     const msg = String(err?.message || '').toLowerCase();
     if (err.status === 400 && (msg.includes('invalid login') || msg.includes('invalid credentials'))) {
@@ -145,8 +163,16 @@ function mapAuthError(err) {
 export function createWiscHandler({
     supabase,
     env = process.env,
-    r2Delete = deleteR2ObjectsIfConfigured,
+    storage = createSupabaseStorage({ env }),
 } = {}) {
+    async function removeStoredTextures(keys) {
+        try {
+            await storage.deleteObjects(keys);
+        } catch {
+            // Retired textures are already unavailable through the proxy.
+        }
+    }
+
     return async function handleWiscRequest(req, res) {
         applyCorsAndSecurityHeaders(req, res, env);
 
@@ -224,7 +250,9 @@ export function createWiscHandler({
             let body = {};
             if (['POST', 'PATCH', 'DELETE'].includes(req.method)) {
                 try {
-                    body = await readJsonBody(req);
+                    body = await readJsonBody(req, {
+                        maxBytes: route === '/textures' ? MAX_TEXTURE_BODY_BYTES : undefined,
+                    });
                 } catch (err) {
                     return sendError(
                         res,
@@ -672,6 +700,23 @@ export function createWiscHandler({
                         patch.skin_model = modelCheck.model;
                     }
 
+                    if (body.active_skin_id !== undefined) {
+                        if (body.active_skin_id === null) {
+                            patch.active_skin_id = null;
+                        } else {
+                            const textureId = String(body.active_skin_id || '').trim().toLowerCase();
+                            if (!TEXTURE_ID_RE.test(textureId)) {
+                                return sendError(res, 400, 'INVALID_TEXTURE_ID', 'Valid active_skin_id is required.');
+                            }
+                            const owned = await supabase.getOwnedSkin(profile.id, textureId);
+                            if (!owned) {
+                                return sendError(res, 404, 'TEXTURE_NOT_FOUND', 'Skin texture not found.');
+                            }
+                            patch.active_skin_id = owned.id;
+                            if (patch.skin_model === undefined && owned.model) patch.skin_model = owned.model;
+                        }
+                    }
+
                     if (body.username !== undefined) {
                         const userCheck = validateUsername(body.username);
                         if (!userCheck.valid) {
@@ -708,7 +753,15 @@ export function createWiscHandler({
                         return sendJson(res, 200, { ok: true, profile: serializeProfile(profile) });
                     }
 
-                    const updated = await supabase.updateProfile(profile.id, patch);
+                    let updated;
+                    try {
+                        updated = await supabase.updateProfile(profile.id, patch);
+                    } catch (err) {
+                        if (patch.active_skin_id && err instanceof SupabaseApiError && err.code === '23503') {
+                            return sendError(res, 404, 'TEXTURE_NOT_FOUND', 'Skin texture not found.');
+                        }
+                        throw err;
+                    }
                     return sendJson(res, 200, { ok: true, profile: serializeProfile(updated) });
                 }
 
@@ -729,9 +782,9 @@ export function createWiscHandler({
                         }
                     }
 
-                    const r2Keys = await supabase.listUserTextureKeys(auth.user.id);
-                    await r2Delete(r2Keys, env);
+                    const keys = await supabase.listUserTextureKeys(auth.user.id);
                     await supabase.adminDeleteUser(auth.user.id);
+                    await removeStoredTextures(keys);
                     return sendJson(res, 200, { ok: true, deleted: true });
                 }
             }
@@ -768,6 +821,114 @@ export function createWiscHandler({
                     return sendError(res, 404, 'DEVICE_NOT_FOUND', 'Device session not found.');
                 }
                 return sendJson(res, 200, { ok: true, revoked_id: deviceRowId });
+            }
+
+            // 15. Custom Skins & Capes
+            const deletingTexture = route.startsWith('/textures/') && req.method === 'DELETE';
+            if (route === '/textures' || deletingTexture) {
+                const auth = await requireAuthenticatedUser(req, res, supabase);
+                if (!auth) return;
+                const device = sanitizeDevice(req.headers, {});
+                if (!(await checkDeviceAllowed(supabase, res, auth.user.id, device.deviceId))) return;
+
+                const profile = req.method === 'GET'
+                    ? await supabase.getTextureProfile(auth.user.id)
+                    : await supabase.getProfileById(auth.user.id);
+                if (!profile) {
+                    return sendError(res, 404, 'PROFILE_NOT_FOUND', 'Username setup required.');
+                }
+                if (profile.is_banned) {
+                    return sendError(res, 403, 'ACCOUNT_BANNED', profile.ban_reason || 'Account suspended.');
+                }
+
+                if (req.method === 'GET') {
+                    const origin = getRequestOrigin(req, env);
+                    return sendJson(res, 200, {
+                        ok: true,
+                        ...textureProfileResponse(profile),
+                        textures: profile.textures.map(row => serializeTexture(row, origin)),
+                    });
+                }
+
+                if (deletingTexture) {
+                    const textureId = route.slice('/textures/'.length).toLowerCase();
+                    if (!TEXTURE_ID_RE.test(textureId)) {
+                        return sendError(res, 400, 'INVALID_TEXTURE_ID', 'Valid texture ID is required.');
+                    }
+                    const result = await supabase.removeTexture(auth.user.id, textureId);
+                    if (!result) {
+                        return sendError(res, 404, 'TEXTURE_NOT_FOUND', 'Texture not found.');
+                    }
+                    await removeStoredTextures(result.retired_keys);
+                    return sendJson(res, 200, { ok: true, deleted_id: textureId });
+                }
+
+                if (req.method !== 'POST') {
+                    return sendError(res, 405, 'METHOD_NOT_ALLOWED', 'Use GET or POST.');
+                }
+
+                if (!(await enforceRateLimit(supabase, res, `texture:${auth.user.id}`, 10, 300))) return;
+
+                const kindCheck = validateTextureKind(body.kind);
+                if (!kindCheck.valid) return sendError(res, 400, 'INVALID_TEXTURE_KIND', kindCheck.reason);
+
+                let model = null;
+                if (kindCheck.kind === 'skin') {
+                    const modelCheck = validateSkinModel(body.model ?? profile.skin_model);
+                    if (!modelCheck.valid) return sendError(res, 400, 'INVALID_SKIN_MODEL', modelCheck.reason);
+                    model = modelCheck.model;
+                }
+
+                const image = decodeBase64Image(body.image);
+                if (!image.valid) return sendError(res, 400, 'INVALID_TEXTURE_IMAGE', image.reason);
+
+                const imageCheck = await prepareTextureImage(kindCheck.kind, image.bytes);
+                if (!imageCheck.valid) return sendError(res, 400, 'INVALID_TEXTURE_IMAGE', imageCheck.reason);
+
+                const { id, sha256, key } = buildTextureKey(auth.user.id, kindCheck.kind, imageCheck.bytes);
+                let uploaded;
+                try {
+                    uploaded = await storage.putObject(key, imageCheck.bytes, 'image/png');
+                } catch {
+                    return sendError(res, 502, 'TEXTURE_UPLOAD_FAILED', 'Could not store the texture. Try again.');
+                }
+                if (!uploaded) {
+                    return sendError(res, 503, 'TEXTURE_STORAGE_NOT_CONFIGURED', 'Texture storage is not configured on this server.');
+                }
+
+                let result;
+                try {
+                    result = await supabase.replaceTexture({
+                        id,
+                        user_id: auth.user.id,
+                        kind: kindCheck.kind,
+                        model,
+                        r2_key: key,
+                        sha256,
+                        byte_size: imageCheck.bytes.length,
+                    });
+                } catch (err) {
+                    // A transport error can arrive after PostgreSQL committed the upload.
+                    if (err instanceof SupabaseApiError && err.status >= 400 && err.status < 500) {
+                        await removeStoredTextures([key]);
+                    }
+                    return sendError(res, 502, 'TEXTURE_SAVE_FAILED', 'Could not save the texture record.');
+                }
+
+                if (result === null) {
+                    await removeStoredTextures([key]);
+                    return sendError(res, 502, 'TEXTURE_SAVE_FAILED', 'Could not apply the texture.');
+                }
+                if (!result?.profile || !result.texture) {
+                    return sendError(res, 502, 'TEXTURE_SAVE_FAILED', 'Could not confirm the texture upload. Refresh to check.');
+                }
+                await removeStoredTextures(result.retired_keys);
+
+                return sendJson(res, 201, {
+                    ok: true,
+                    ...textureProfileResponse(result.profile),
+                    texture: serializeTexture(result.texture, getRequestOrigin(req, env)),
+                });
             }
 
             return sendError(res, 404, 'NOT_FOUND', `Unknown endpoint: ${route}`);

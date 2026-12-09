@@ -1,4 +1,4 @@
-const MAX_BODY_BYTES = 32 * 1024;
+export const MAX_BODY_BYTES = 32 * 1024;
 export const OFFICIAL_SITE_ORIGIN = 'https://wisc.is-a.software';
 const LEGACY_SITE_ORIGIN = 'https://wisc-web.vercel.app';
 
@@ -99,35 +99,37 @@ export function extractBearerToken(req) {
     return match ? match[1].trim() : null;
 }
 
-export async function readJsonBody(req) {
-    if (req.body !== undefined && req.body !== null) {
-        if (typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
-            return req.body;
+function checkBodySize(size, maxBytes) {
+    if (size > maxBytes) {
+        throw Object.assign(new Error('Request payload too large.'), { statusCode: 413 });
+    }
+}
+
+export async function readJsonBody(req, { maxBytes = MAX_BODY_BYTES } = {}) {
+    checkBodySize(Number(req.headers['content-length']), maxBytes);
+    let body = req.body;
+    if (body === undefined) {
+        const chunks = [];
+        let total = 0;
+        for await (const chunk of req) {
+            const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+            total += bytes.length;
+            checkBodySize(total, maxBytes);
+            chunks.push(bytes);
         }
-        if (typeof req.body === 'string') {
-            return req.body ? JSON.parse(req.body) : {};
-        }
+        body = Buffer.concat(chunks);
+    } else if (body !== null && typeof body === 'object' && !Buffer.isBuffer(body)) {
+        checkBodySize(Buffer.byteLength(JSON.stringify(body)), maxBytes);
     }
 
-    const chunks = [];
-    let total = 0;
-    for await (const chunk of req) {
-        total += chunk.length;
-        if (total > MAX_BODY_BYTES) {
-            const err = new Error('Request payload too large.');
-            err.statusCode = 413;
-            throw err;
-        }
-        chunks.push(chunk);
+    let parsed = body;
+    if (typeof body === 'string' || Buffer.isBuffer(body)) {
+        checkBodySize(Buffer.byteLength(body), maxBytes);
+        const input = body.toString().trim();
+        parsed = input ? JSON.parse(input) : {};
     }
-    if (chunks.length === 0) return {};
-    const text = Buffer.concat(chunks).toString('utf8').trim();
-    if (!text) return {};
-    const parsed = JSON.parse(text);
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        const err = new Error('JSON body must be an object.');
-        err.statusCode = 400;
-        throw err;
+        throw Object.assign(new Error('JSON body must be an object.'), { statusCode: 400 });
     }
     return parsed;
 }

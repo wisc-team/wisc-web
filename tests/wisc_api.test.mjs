@@ -263,11 +263,11 @@ test('Google OAuth returns to the official site even with a legacy production se
 
 test('register, login by username/email, multi-PC refresh, revoke, and hard delete', async () => {
     const supabase = createFakeSupabase();
-    const deletedR2Keys = [];
+    const deletedKeys = [];
     const handler = createWiscHandler({
         supabase,
         env: TEST_ENV,
-        r2Delete: async keys => deletedR2Keys.push(...keys),
+        storage: { deleteObjects: async keys => deletedKeys.push(...keys) },
     });
 
     // 1. Register
@@ -365,7 +365,7 @@ test('register, login by username/email, multi-PC refresh, revoke, and hard dele
     );
     assert.equal(res.statusCode, 200);
     assert.equal(res.json().deleted, true);
-    assert.deepEqual(deletedR2Keys, ['skins/test-user.png']);
+    assert.deepEqual(deletedKeys, ['skins/test-user.png']);
     assert.equal(supabase._users.size, 0);
     assert.equal(supabase._profiles.size, 0);
 });
