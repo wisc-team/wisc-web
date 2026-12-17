@@ -20,7 +20,7 @@ const apiRoutes = [
 
 const root = path.resolve(fileURLToPath(new URL('../dist/web/', import.meta.url)));
 const port = Number(process.env.PORT || 3000);
-const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
+const mime = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8', '.xml': 'application/xml; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
 // Preview the same redirects, page mappings, and 404 fallback as the website service.
 const { routes } = JSON.parse(await readFile(new URL('../web/vercel.json', import.meta.url), 'utf8'));
 const rules = routes.map(route => ({ ...route, pattern: route.src ? new RegExp(route.src) : undefined }));

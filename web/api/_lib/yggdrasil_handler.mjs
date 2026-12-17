@@ -133,18 +133,24 @@ export function createYggdrasilHandler({
             }
 
             const profileMatch = route.match(/^\/sessionserver\/session\/minecraft\/profile\/([0-9a-fA-F-]+)$/);
-            if (profileMatch) {
+            const nameMatch = route.match(/^\/user\/profile\/name\/([^/]+)$/);
+            if (profileMatch || nameMatch) {
                 if (req.method !== 'GET' && !head) {
                     return sendError(res, 405, 'METHOD_NOT_ALLOWED', 'Use GET.');
                 }
                 if (!supabase || !supabase.isConfigured()) {
                     return sendError(res, 503, 'BACKEND_NOT_CONFIGURED', 'Account backend is not configured.');
                 }
-                const mcUuid = profileMatch[1].replace(/-/g, '').toLowerCase();
-                if (!UUID_RE.test(mcUuid)) {
+                const mcUuid = profileMatch?.[1].replace(/-/g, '').toLowerCase();
+                if (profileMatch && !UUID_RE.test(mcUuid)) {
                     return sendError(res, 400, 'INVALID_UUID', 'A Minecraft UUID is required.');
                 }
-                const profile = await supabase.getProfileByMcUuid(mcUuid);
+                if (nameMatch && !/^[A-Za-z0-9_]{3,16}$/.test(nameMatch[1])) {
+                    return sendError(res, 400, 'INVALID_USERNAME', 'A Minecraft username is required.');
+                }
+                const profile = nameMatch
+                    ? await supabase.getTextureProfileByUsername(nameMatch[1])
+                    : await supabase.getProfileByMcUuid(mcUuid);
                 if (!profile || profile.is_banned) {
                     return sendError(res, 404, 'PROFILE_NOT_FOUND', 'Profile not found.');
                 }

@@ -8,6 +8,7 @@ import {
     sendError,
     sendJson,
 } from './http.mjs';
+import { handleFriends } from './friends.mjs';
 import { SupabaseApiError } from './supabase.mjs';
 import { createSupabaseStorage } from './supabase_storage.mjs';
 import {
@@ -251,7 +252,7 @@ export function createWiscHandler({
             if (['POST', 'PATCH', 'DELETE'].includes(req.method)) {
                 try {
                     body = await readJsonBody(req, {
-                        maxBytes: route === '/textures' ? MAX_TEXTURE_BODY_BYTES : undefined,
+                        maxBytes: (route === '/textures' || route === '/wardrobe/skins' || route === '/wardrobe/capes') ? MAX_TEXTURE_BODY_BYTES : undefined,
                     });
                 } catch (err) {
                     return sendError(
@@ -261,6 +262,13 @@ export function createWiscHandler({
                         err.message || 'Invalid JSON request body.',
                     );
                 }
+            }
+
+            if (route === '/friends' && req.method === 'POST') {
+                const auth = await requireAuthenticatedUser(req, res, supabase);
+                if (!auth) return;
+                const { deviceId } = sanitizeDevice(req.headers);
+                return await handleFriends(res, supabase, auth.user.id, deviceId, body, env);
             }
 
             // 4. Register (Email + Password + Username)
@@ -825,7 +833,12 @@ export function createWiscHandler({
 
             // 15. Custom Skins & Capes
             const deletingTexture = route.startsWith('/textures/') && req.method === 'DELETE';
-            if (route === '/textures' || deletingTexture) {
+            const skinAction = route.match(/^\/textures\/([0-9a-f-]+)(\/activate)?$/i);
+            const managingSkin = skinAction && ((req.method === 'POST' && skinAction[2])
+                || (req.method === 'PATCH' && !skinAction[2]));
+            const savingWardrobeSkin = route === '/wardrobe/skins';
+            const savingWardrobeCape = route === '/wardrobe/capes';
+            if (route === '/textures' || savingWardrobeSkin || savingWardrobeCape || deletingTexture || managingSkin) {
                 const auth = await requireAuthenticatedUser(req, res, supabase);
                 if (!auth) return;
                 const device = sanitizeDevice(req.headers, {});
@@ -847,7 +860,24 @@ export function createWiscHandler({
                         ok: true,
                         ...textureProfileResponse(profile),
                         textures: profile.textures.map(row => serializeTexture(row, origin)),
+                        skin_limit: 10,
+                        cape_limit: 10,
+                        wardrobe_version: 2,
                     });
+                }
+
+                if (managingSkin) {
+                    const id = skinAction[1].toLowerCase();
+                    if (!TEXTURE_ID_RE.test(id)) return sendError(res, 400, 'INVALID_TEXTURE_ID', 'Valid skin ID required.');
+                    const action = skinAction[2] ? 'activate' : 'rename';
+                    const name = typeof body.name === 'string' ? body.name.trim() : '';
+                    if (action === 'rename' && (!name || name.length > 32)) {
+                        return sendError(res, 400, 'INVALID_SKIN_NAME', 'Use 1–32 characters for the skin name.');
+                    }
+                    const result = await supabase.manageTexture(auth.user.id, id, action, name || null);
+                    if (!result) return sendError(res, 404, 'TEXTURE_NOT_FOUND', 'Saved item not found.');
+                    return sendJson(res, 200, { ok: true, ...textureProfileResponse(result.profile),
+                        texture: serializeTexture(result.texture, getRequestOrigin(req, env)) });
                 }
 
                 if (deletingTexture) {
@@ -871,6 +901,22 @@ export function createWiscHandler({
 
                 const kindCheck = validateTextureKind(body.kind);
                 if (!kindCheck.valid) return sendError(res, 400, 'INVALID_TEXTURE_KIND', kindCheck.reason);
+                if (savingWardrobeSkin && kindCheck.kind !== 'skin') {
+                    return sendError(res, 400, 'INVALID_TEXTURE_KIND', 'Use the cape wardrobe endpoint for capes.');
+                }
+                if (savingWardrobeCape && kindCheck.kind !== 'cape') {
+                    return sendError(res, 400, 'INVALID_TEXTURE_KIND', 'Use the skin wardrobe endpoint for skins.');
+                }
+
+                const name = typeof body.name === 'string' ? body.name.trim() : kindCheck.kind === 'skin' ? 'Skin' : 'Cape';
+                if (!name || name.length > 32) return sendError(res, 400, 'INVALID_SKIN_NAME', 'Use 1–32 characters for the skin name.');
+                if (body.activate !== undefined && typeof body.activate !== 'boolean') {
+                    return sendError(res, 400, 'INVALID_ACTIVATE', 'activate must be a boolean.');
+                }
+                const replaceId = body.replace_id ?? null;
+                if (replaceId !== null && (typeof replaceId !== 'string' || !TEXTURE_ID_RE.test(replaceId))) {
+                    return sendError(res, 400, 'INVALID_TEXTURE_ID', 'Valid replacement ID required.');
+                }
 
                 let model = null;
                 if (kindCheck.kind === 'skin') {
@@ -898,7 +944,7 @@ export function createWiscHandler({
 
                 let result;
                 try {
-                    result = await supabase.replaceTexture({
+                    const row = {
                         id,
                         user_id: auth.user.id,
                         kind: kindCheck.kind,
@@ -906,13 +952,26 @@ export function createWiscHandler({
                         r2_key: key,
                         sha256,
                         byte_size: imageCheck.bytes.length,
-                    });
+                    };
+                    result = kindCheck.kind === 'skin'
+                        ? await supabase.saveSkin({ ...row, name,
+                            activate: body.activate ?? !savingWardrobeSkin, replace_id: replaceId })
+                        : await supabase.saveCape({ ...row, name,
+                            activate: body.activate ?? !savingWardrobeCape, replace_id: replaceId });
                 } catch (err) {
                     // A transport error can arrive after PostgreSQL committed the upload.
                     if (err instanceof SupabaseApiError && err.status >= 400 && err.status < 500) {
                         await removeStoredTextures([key]);
                     }
                     return sendError(res, 502, 'TEXTURE_SAVE_FAILED', 'Could not save the texture record.');
+                }
+
+                if (result?.error) {
+                    await removeStoredTextures([key]);
+                    if (result.error === 'WARDROBE_FULL') {
+                        return sendJson(res, 409, { ok: false, code: 'WARDROBE_FULL', error: `Your wardrobe has 10 ${kindCheck.kind}s. Replace or delete one.`, used: 10, limit: 10 });
+                    }
+                    return sendError(res, 404, 'TEXTURE_NOT_FOUND', 'Skin not found.');
                 }
 
                 if (result === null) {

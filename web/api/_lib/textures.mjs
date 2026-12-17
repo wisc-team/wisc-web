@@ -112,6 +112,7 @@ export function serializeTexture(row, origin) {
     return {
         id: row.id,
         kind: row.kind,
+        name: row.name || 'Skin',
         model: row.model || null,
         r2_key: row.r2_key || null,
         sha256: row.sha256 || null,

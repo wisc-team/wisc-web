@@ -78,6 +78,7 @@ async function finish(directory) {
                 content = updateSocialPreview(renderPreviews(content, previews));
                 const headAdditions = [];
                 if (!content.includes('name="theme-color"')) headAdditions.push('<meta name="theme-color" content="#09090a"/>');
+                if (!content.includes('type="image/svg+xml"')) headAdditions.push('<link rel="icon" type="image/svg+xml" href="/assets/images/wisc.svg"/>');
                 if (!content.includes('sizes="48x48"')) headAdditions.push('<link rel="icon" type="image/png" sizes="48x48" href="/assets/images/icon-48.png"/>');
                 if (!content.includes('sizes="96x96"')) headAdditions.push('<link rel="icon" type="image/png" sizes="96x96" href="/assets/images/icon-96.png"/>');
                 if (!content.includes('sizes="192x192"')) headAdditions.push('<link rel="icon" type="image/png" sizes="192x192" href="/assets/images/icon-192.png"/>');

@@ -1,5 +1,5 @@
 const REQUEST_TIMEOUT_MS = 10_000;
-const PROFILE_TEXTURES_SELECT = '*,textures:user_textures!user_textures_user_id_fkey(id,kind,model,r2_key,sha256,byte_size,is_public,created_at)';
+const PROFILE_TEXTURES_SELECT = '*,textures:user_textures!user_textures_user_id_fkey(id,kind,name,model,r2_key,sha256,byte_size,is_public,created_at)';
 
 export class SupabaseApiError extends Error {
     constructor(status, code, message, details = null) {
@@ -227,6 +227,13 @@ export function createSupabaseClient({ url, anonKey, serviceRoleKey, fetchImpl =
             return Array.isArray(rows) ? rows[0] || null : rows;
         },
 
+        async friends(userId, deviceId, input) {
+            return request('/rest/v1/rpc/wisc_friends', {
+                method: 'POST', useServiceRole: true,
+                body: { p_user: userId, p_device: deviceId, p_input: input },
+            });
+        },
+
         async getDevice(userId, deviceId) {
             const rows = await request(
                 `/rest/v1/user_devices?user_id=eq.${encodeURIComponent(userId)}&device_id=eq.${encodeURIComponent(deviceId)}&select=*&limit=1`,
@@ -288,6 +295,15 @@ export function createSupabaseClient({ url, anonKey, serviceRoleKey, fetchImpl =
             return Array.isArray(rows) ? rows[0] || null : null;
         },
 
+        async getTextureProfileByUsername(username) {
+            const lower = String(username || '').toLowerCase();
+            const rows = await request(
+                `/rest/v1/profiles?username_lower=eq.${encodeURIComponent(lower)}&select=${PROFILE_TEXTURES_SELECT}&limit=1`,
+                { useServiceRole: true },
+            );
+            return Array.isArray(rows) ? rows[0] || null : null;
+        },
+
         async getProfileByMcUuid(mcUuid) {
             const rows = await request(
                 `/rest/v1/profiles?mc_uuid=eq.${encodeURIComponent(mcUuid)}&select=${PROFILE_TEXTURES_SELECT}&limit=1`,
@@ -333,6 +349,31 @@ export function createSupabaseClient({ url, anonKey, serviceRoleKey, fetchImpl =
                     p_sha256: row.sha256,
                     p_byte_size: row.byte_size,
                 },
+            });
+        },
+
+        async saveSkin(row) {
+            return request('/rest/v1/rpc/wisc_save_skin', {
+                method: 'POST', useServiceRole: true,
+                body: { p_user_id: row.user_id, p_id: row.id, p_model: row.model,
+                    p_r2_key: row.r2_key, p_sha256: row.sha256, p_byte_size: row.byte_size,
+                    p_name: row.name, p_activate: row.activate, p_replace_id: row.replace_id },
+            });
+        },
+
+        async saveCape(row) {
+            return request('/rest/v1/rpc/wisc_save_cape', {
+                method: 'POST', useServiceRole: true,
+                body: { p_user_id: row.user_id, p_id: row.id,
+                    p_r2_key: row.r2_key, p_sha256: row.sha256, p_byte_size: row.byte_size,
+                    p_name: row.name, p_activate: row.activate, p_replace_id: row.replace_id },
+            });
+        },
+
+        async manageTexture(userId, textureId, action, name = null) {
+            return request('/rest/v1/rpc/wisc_manage_texture', {
+                method: 'POST', useServiceRole: true,
+                body: { p_user_id: userId, p_id: textureId, p_action: action, p_name: name },
             });
         },
 

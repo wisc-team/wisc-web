@@ -50,6 +50,9 @@ const PRIVATE_PEM = privateKey.export({ type: 'pkcs8', format: 'pem' });
 function createFakeSupabase(textures, profile = {}) {
     return {
         isConfigured: () => true,
+        async getTextureProfileByUsername(name) {
+            return name.toLowerCase() === 'steve_mc' ? this.getProfileByMcUuid(MC_UUID) : null;
+        },
         async getProfileByMcUuid(uuid) {
             if (uuid !== MC_UUID) return null;
             return {
@@ -213,6 +216,31 @@ test('metadata allows the actual proxy host when using a Vercel alias', async ()
     await handler(makeMockReq('GET', `/api/yggdrasil/sessionserver/session/minecraft/profile/${MC_UUID}`, headers), res);
     const data = JSON.parse(Buffer.from(res.json().properties[0].value, 'base64'));
     assert.equal(data.textures.SKIN.url, `https://${env.VERCEL_URL}/api/yggdrasil/textures/${SKIN_KEY}`);
+});
+
+test('username lookup signs canonical identity and rejects invalid, unknown and banned names', async () => {
+    const handler = createYggdrasilHandler({ supabase: createFakeSupabase([{ id: 'skin-row', kind: 'skin', r2_key: SKIN_KEY }]), env: ENV });
+    for (const url of ['/api/yggdrasil/user/profile/name/sTeVe_MC', '/api/yggdrasil?route=user/profile/name/Steve_MC']) {
+        const res = makeMockRes();
+        await handler(makeMockReq('GET', url), res);
+        assert.equal(res.statusCode, 200);
+        const data = res.json();
+        assert.deepEqual(Object.keys(data).sort(), ['id', 'name', 'properties']);
+        assert.equal(data.id, MC_UUID);
+        const property = data.properties[0];
+        assert.ok(crypto.verify('sha1', Buffer.from(property.value), publicKey, Buffer.from(property.signature, 'base64')));
+        assert.equal(JSON.parse(Buffer.from(property.value, 'base64')).profileId, MC_UUID);
+    }
+    for (const [method, name, expected] of [['HEAD', 'Steve_MC', 200], ['POST', 'Steve_MC', 405], ['GET', 'Unknown', 404], ['GET', 'bad-name', 400]]) {
+        const res = makeMockRes();
+        await handler(makeMockReq(method, '/api/yggdrasil/user/profile/name/' + name), res);
+        assert.equal(res.statusCode, expected);
+        if (method === 'HEAD') assert.equal(res.body.length, 0);
+    }
+    const banned = createYggdrasilHandler({ supabase: createFakeSupabase([], { is_banned: true }), env: ENV });
+    const res = makeMockRes();
+    await banned(makeMockReq('GET', '/api/yggdrasil/user/profile/name/Steve_MC'), res);
+    assert.equal(res.statusCode, 404);
 });
 
 test('getSigningKeyPair accepts escaped newlines and base64 PEM', () => {

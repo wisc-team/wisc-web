@@ -62,7 +62,7 @@ h1, h2, h3 { font: 600 1.875rem/1.1 var(--px); letter-spacing: -.018em; }
     gap: 8px;
     font: 600 20px/1 var(--px);
 }
-.brand img { height: 22px; width: 33px; }
+.brand img { height: 32px; width: 32px; object-fit: contain; }
 .links { display: flex; gap: 28px; color: var(--mu); }
 .links a:hover, .site-nav a[aria-current="page"]:not(.btn) { color: var(--tx); }
 .links a[aria-current="page"], .mobile-menu a[aria-current="page"] { text-decoration: underline; text-underline-offset: 5px; }
