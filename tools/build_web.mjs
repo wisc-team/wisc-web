@@ -52,18 +52,13 @@ for (const item of await readdir(source, { withFileTypes: true })) {
     });
 }
 const previews = await buildPreviews(output, path.join(source, 'node_modules', '.cache', 'launcher-previews'));
-const homePreview = previews.get('home');
+const homePreview = '/api/preview?image=home';
 const isPreviewDeployment = process.env.VERCEL_ENV === 'preview';
 
 function updateSocialPreview(content) {
     content = content.replace(/<meta\b[^>]* property="og:image:(?:width|height)"[^>]*\/>/g, '');
-    if (homePreview) {
-        if (!content.includes('property="og:image"')) return content;
-        return content.replace('</head>', `<meta property="og:image:width" content="${homePreview.width}"/><meta property="og:image:height" content="${homePreview.height}"/></head>`);
-    }
-    return content.replaceAll(`${origin}/assets/images/home.png`, `${origin}/assets/images/logo.png`)
-        .replaceAll('Wisc Launcher home screen', 'Wisc Launcher logo')
-        .replace('content="summary_large_image" name="twitter:card"', 'content="summary" name="twitter:card"');
+    return content.replaceAll('/assets/images/home.png', homePreview)
+        .replaceAll('/assets/images/skins.png', '/api/preview?image=skins');
 }
 let pages = 0;
 const indexable = [];
@@ -75,7 +70,7 @@ async function finish(directory) {
             let content = (await readFile(file, 'utf8')).replaceAll('__SITE_URL__', origin);
             if (entry.name.endsWith('.html') && !/^google[a-f0-9]+\.html$/i.test(entry.name)) {
                 pages++;
-                content = updateSocialPreview(renderPreviews(content, previews));
+                content = updateSocialPreview(renderPreviews(content));
                 const headAdditions = [];
                 if (!content.includes('name="theme-color"')) headAdditions.push('<meta name="theme-color" content="#09090a"/>');
                 if (!content.includes('type="image/svg+xml"')) headAdditions.push('<link rel="icon" type="image/svg+xml" href="/assets/images/wisc.svg"/>');
@@ -111,7 +106,7 @@ async function finish(directory) {
                                     url: `${origin}/`,
                                     downloadUrl: `${origin}/download`,
                                     image: `${origin}/assets/images/icon-192.png`,
-                                    ...(homePreview ? { screenshot: `${origin}${homePreview.png}` } : {}),
+                                    screenshot: origin + homePreview,
                                     license: 'https://www.gnu.org/licenses/gpl-3.0.html',
                                     author: {
                                         '@type': 'Organization',
@@ -124,7 +119,7 @@ async function finish(directory) {
                                         'Vanilla Minecraft releases and snapshots',
                                         'Fabric, Forge, NeoForge, and Quilt mod loaders',
                                         'Modrinth and CurseForge mods, modpacks, shaders, and texture packs',
-                                        'Ely.by and offline custom skins with OpenGL 3D preview',
+                                        'Wisc wardrobe and Ely.by skin previews',
                                         'Isolated game profiles, pre-launch doctor, and crash triage',
                                         'Automatic Java runtime downloads, FPS presets, and Discord Rich Presence',
                                     ],
@@ -223,4 +218,4 @@ const discoveryFile = path.join(output, 'llms.txt');
 const discovery = await readFile(discoveryFile, 'utf8');
 await writeFile(discoveryFile, discovery.replace(/## Website\n[\s\S]*?(?=\n## Current project details)/, '## Website\n\n' + indexable.map(page => `- [${page.title}](${origin}${page.pathname}): ${page.description}`).join('\n') + '\n'));
 const freshPreviews = [...previews.values()].filter(preview => preview.fresh).length;
-console.log(`Built ${pages} Wisc pages in ${path.relative(root, output)} for ${origin} (${freshPreviews} fetched previews, ${previews.size - freshPreviews} cached)`);
+console.log(`Built ${pages} Wisc pages in ${path.relative(root, output)} for ${origin} (${freshPreviews} fetched previews, ${previews.size - freshPreviews} fallback)`);

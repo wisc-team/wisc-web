@@ -2,7 +2,9 @@
 
 Use Node.js 22 or newer. Run `npm ci` and `npm run dev` to build and preview the site locally.
 
-The build reads the launcher team's `launcher-preview` branch and generates WebP sizes alongside the full PNGs. When a capture is unavailable, it uses the most recent successful fetch from the local build cache if present. Otherwise, that preview is omitted. Set `SKIP_REMOTE_ASSETS=1` for a build without launcher previews.
+The site loads the latest stable launcher screenshots from the public `launcher-preview` branch through `/api/preview`. The launcher publishes all four screenshots together. A new launcher release needs no website redeployment or deploy hook. Browser and CDN caches may take several minutes to refresh.
+
+The endpoint serves responsive WebP images up to 2200 pixels wide, mobile detail crops and the original PNGs. Builds keep static fallback images from the branch, the local build cache or the included samples. Set `SKIP_REMOTE_ASSETS=1` to skip downloads at build time. Run `node --test tests/preview.test.mjs` to check the handler and page markup.
 
 The official origin is `https://wisc.is-a.software`. The build uses it for canonical links, social previews, and the sitemap. If Vercel has a production `SITE_URL` override, set it to the official origin. Local builds can override `SITE_URL` for testing.
 

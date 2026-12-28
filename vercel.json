@@ -4,6 +4,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist/web",
   "functions": {
+    "api/preview.mjs": {
+      "maxDuration": 15
+    },
     "api/release.mjs": {
       "maxDuration": 15
     },

@@ -10,6 +10,7 @@ try {
     // Optional local .env file
 }
 
+const { default: preview } = await import('../web/api/preview.mjs');
 const { default: release } = await import('../web/api/release.mjs');
 const { default: wiscApi } = await import('../web/api/wisc.mjs');
 const { default: yggdrasilApi } = await import('../web/api/yggdrasil.mjs');
@@ -35,6 +36,7 @@ http.createServer(async (req, res) => {
         const url = new URL(req.url, 'http://localhost');
         const pathname = decodeURIComponent(url.pathname);
         const api = pathname === '/api/release' ? release
+            : pathname === '/api/preview' ? preview
             : apiRoutes.find(([prefix]) => pathname === prefix || pathname.startsWith(prefix + '/'))?.[1];
         if (!api && req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, { Allow: 'GET, HEAD' }); return res.end(); }
         let file;

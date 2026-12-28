@@ -227,38 +227,3 @@ if (hero && slogan && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         new ResizeObserver(measureChars).observe(slogan);
     }
 }
-
-if (matchMedia('(prefers-reduced-motion: no-preference)').matches && matchMedia('(pointer: fine)').matches) {
-    for (const frame of document.querySelectorAll('.walkthrough-preview')) {
-        let tiltPending = false;
-        let px = 0.5;
-        let py = 0.5;
-
-        const applyTilt = () => {
-            tiltPending = false;
-            const rx = (0.5 - py) * 4;
-            const ry = (px - 0.5) * 4.5;
-            frame.style.transform = `perspective(1200px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-            frame.style.setProperty('--sheen-x', `${(px * 100).toFixed(1)}%`);
-            frame.style.setProperty('--sheen-y', `${(py * 100).toFixed(1)}%`);
-            frame.style.setProperty('--sheen-opacity', '1');
-        };
-
-        frame.addEventListener('pointermove', event => {
-            if (event.pointerType === 'touch') return;
-            const rect = frame.getBoundingClientRect();
-            if (!rect.width || !rect.height) return;
-            px = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-            py = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
-            if (!tiltPending) {
-                tiltPending = true;
-                requestAnimationFrame(applyTilt);
-            }
-        }, { passive: true });
-
-        frame.addEventListener('pointerleave', () => {
-            frame.style.transform = '';
-            frame.style.setProperty('--sheen-opacity', '0');
-        });
-    }
-}
