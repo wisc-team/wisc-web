@@ -123,20 +123,9 @@ footer .footer-bottom a { display: inline; color: var(--tx); text-decoration: un
 
 /* Masthead Hero: Full-width editorial split header above full-bleed screenshot */
 .home-hero {
-    position: relative;
-    overflow: hidden;
+    background: url('/assets/images/hero-waves.svg') center top / 100% 76% no-repeat;
     padding-block: clamp(44px, 6vw, 76px) clamp(48px, 6vw, 80px);
 }
-#bg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    -webkit-mask-image: linear-gradient(#000 35%, transparent 90%);
-    mask-image: linear-gradient(#000 35%, transparent 90%);
-}
-.home-hero > .wrap { position: relative; z-index: 1; }
 .hero-masthead { display: grid; gap: clamp(28px, 4vw, 44px); }
 .hero-top {
     display: grid;
@@ -155,12 +144,6 @@ footer .footer-bottom a { display: inline; color: var(--tx); text-decoration: un
     color: var(--mu);
     font-size: 15.5px;
     line-height: 1.65;
-}
-.slogan-word { display: inline-block; white-space: nowrap; }
-.slogan-char {
-    display: inline-block;
-    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
-    will-change: transform;
 }
 .hero-preview {
     box-shadow:
@@ -355,92 +338,6 @@ footer .footer-bottom a { display: inline; color: var(--tx); text-decoration: un
             pointer-events: none;
             animation: scroll-thread auto linear;
             animation-timeline: scroll(root);
-        }
-    }
-
-    @supports ((animation-timeline: view()) and (animation-range: entry)) {
-        @keyframes masthead-drift-left {
-            from { transform: translateY(0); opacity: 1; }
-            to { transform: translateY(-28px); opacity: 0.35; }
-        }
-
-        @keyframes masthead-drift-right {
-            from { transform: translateY(0); opacity: 1; }
-            to { transform: translateY(-12px); opacity: 0.45; }
-        }
-
-        @keyframes ledger-rise {
-            from {
-                opacity: 0;
-                transform: translateY(34px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        @keyframes stage-shutter {
-            from {
-                opacity: 0.35;
-                clip-path: inset(8% 5% 0% 5% round 10px);
-            }
-            to {
-                opacity: 1;
-                clip-path: inset(0% 0% 0% 0% round 10px);
-            }
-        }
-
-        @keyframes faq-rise {
-            from {
-                opacity: 0.25;
-                transform: translateY(20px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .home-hero {
-            view-timeline: --hero-tl block;
-        }
-        .hero-title-col {
-            animation: masthead-drift-left linear both;
-            animation-timeline: --hero-tl;
-            animation-range: exit-crossing 0% exit 100%;
-        }
-        .hero-aside-col {
-            animation: masthead-drift-right linear both;
-            animation-timeline: --hero-tl;
-            animation-range: exit-crossing 0% exit 100%;
-        }
-
-        .ledger-cell {
-            animation: ledger-rise linear both;
-            animation-timeline: view();
-            animation-range: entry 0% entry 55%;
-        }
-        .ledger-cell:nth-child(2) { animation-range: entry 6% entry 65%; }
-        .ledger-cell:nth-child(3) { animation-range: entry 12% entry 75%; }
-        .ledger-cell:nth-child(4) { animation-range: entry 18% entry 85%; }
-
-        .walkthrough-stage {
-            animation: stage-shutter linear both;
-            animation-timeline: view();
-            animation-range: entry 0% entry 60%;
-        }
-
-        .faq-list details {
-            animation: faq-rise linear both;
-            animation-timeline: view();
-            animation-range: entry 0% entry 48%;
-        }
-
-        .project-layout {
-            animation: faq-rise linear both;
-            animation-timeline: view();
-            animation-range: entry 0% entry 55%;
         }
     }
 }

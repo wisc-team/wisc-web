@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 720" preserveAspectRatio="none" fill="none">
+  <defs>
+    <path id="wave" d="M-480 40 Q-300 -24 -120 40 T240 40 T600 40 T960 40 T1320 40 T1680 40 T2040 40"/>
+    <g id="group" stroke="white">
+      <use href="#wave"/>
+      <use href="#wave" x="-22" y="30"/>
+      <use href="#wave" x="-44" y="60"/>
+      <use href="#wave" x="-66" y="90"/>
+    </g>
+  </defs>
+  <use href="#group" opacity=".055"/>
+  <use href="#group" x="-88" y="120" opacity=".045"/>
+  <use href="#group" x="-176" y="240" opacity=".04"/>
+  <use href="#group" x="-264" y="360" opacity=".035"/>
+  <use href="#group" x="-352" y="480" opacity=".025"/>
+  <use href="#group" x="-440" y="600" opacity=".015"/>
+</svg>

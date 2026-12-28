@@ -19,10 +19,12 @@ export async function readPng(buffer) {
     return { buffer, width, height };
 }
 
-export async function fetchPreview(name) {
+export async function fetchPreview(name, { revision, timeout = 11000 } = {}) {
     if (!previewNames.includes(name)) throw new Error('Unknown launcher preview');
     const url = `https://raw.githubusercontent.com/${repository}/launcher-preview/wisc-${name}.png`;
-    const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(7000) });
+    const headers = revision ? { 'If-None-Match': `W/"${revision}"` } : {};
+    const response = await fetch(url, { headers, redirect: 'error', signal: AbortSignal.timeout(timeout) });
+    if (revision && response.status === 304) return null;
     if (!response.ok || Number(response.headers.get('content-length')) > maxBytes) throw new Error('Preview unavailable');
     const chunks = [];
     let bytes = 0;
@@ -31,7 +33,10 @@ export async function fetchPreview(name) {
         if (bytes > maxBytes) throw new Error('Preview exceeds size limit');
         chunks.push(chunk);
     }
-    return readPng(Buffer.concat(chunks));
+    const png = await readPng(Buffer.concat(chunks));
+    // Only pass the public GitHub image identifier into the generated HTML.
+    const etag = response.headers.get('etag');
+    return { ...png, revision: etag?.match(/^W\/"([a-f0-9]{64})"$/)?.[1] };
 }
 
 export async function encodePreview({ buffer, width, height }, name, size) {
@@ -45,5 +50,5 @@ export async function encodePreview({ buffer, width, height }, name, size) {
     } else {
         image.resize({ width: size, withoutEnlargement: true });
     }
-    return image.webp({ quality: 95, smartSubsample: true }).toBuffer();
+    return image.webp({ quality: 90, smartSubsample: true }).toBuffer();
 }

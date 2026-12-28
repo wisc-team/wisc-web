@@ -70,7 +70,7 @@ async function finish(directory) {
             let content = (await readFile(file, 'utf8')).replaceAll('__SITE_URL__', origin);
             if (entry.name.endsWith('.html') && !/^google[a-f0-9]+\.html$/i.test(entry.name)) {
                 pages++;
-                content = updateSocialPreview(renderPreviews(content));
+                content = updateSocialPreview(renderPreviews(content, previews));
                 const headAdditions = [];
                 if (!content.includes('name="theme-color"')) headAdditions.push('<meta name="theme-color" content="#09090a"/>');
                 if (!content.includes('type="image/svg+xml"')) headAdditions.push('<link rel="icon" type="image/svg+xml" href="/assets/images/wisc.svg"/>');
